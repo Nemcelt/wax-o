@@ -1,0 +1,4 @@
+# Blender renders and test dumps (intermediate)
+tools/build/
+.test/
+Thumbs.db

@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-11-04
+  Features:
+    - Wax-O, a candle-making starting planet: the game starts there instead of Nauvis.
+    - Wax ground (marbled, poured, waxy rock), lakes, iron, copper, stone and ozokerite; no coal and no oil.
+    - Rushes on the lakeshores: rush wicks, and small electric poles without wood.
+    - Melter and pouring line (burner powered): molten ozokerite at 75 °C, poured into candles between 60 and 85 °C.
+    - With Duo Stars: tin, lead and quartz on Wax-O.

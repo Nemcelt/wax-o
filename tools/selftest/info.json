@@ -1,0 +1,9 @@
+{
+  "name": "wax-o-selftest",
+  "version": "0.1.0",
+  "title": "Wax-O self-test",
+  "author": "Nemcelt",
+  "description": "Test-only helper for tools/test-load.ps1. Not published.",
+  "factorio_version": "2.1",
+  "dependencies": ["wax-o"]
+}
