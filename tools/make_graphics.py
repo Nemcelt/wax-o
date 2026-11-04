@@ -209,38 +209,47 @@ def to_image(rgb):
 
 def make_ground():
     rng = np.random.default_rng(7)
-    # marbled wax: swirled pastels (several pours set on top of each other)
-    base = periodic_noise(rng, 600, 2.2)
-    dx = periodic_noise(rng, 300, 2.0) * 90
-    dy = periodic_noise(rng, 300, 2.0) * 90
+    # marbled wax: large soft swirls of pastel wax set on top of each other,
+    # a few pale veins, a satin surface. No fine grain and no ripples: those
+    # read as carpet in game.
+    base = periodic_noise(rng, 900, 2.6)
+    dx = periodic_noise(rng, 450, 2.4) * 150
+    dy = periodic_noise(rng, 450, 2.4) * 150
     swirl = warp(base, dx, dy)
     t = (swirl - swirl.min()) / (swirl.max() - swirl.min())
-    colours = ramp(t, [(0.0, (190, 160, 176)), (0.22, (214, 182, 168)), (0.38, (226, 200, 176)),
-                       (0.5, (232, 172, 166)), (0.62, (222, 204, 180)), (0.78, (186, 196, 160)),
-                       (1.0, (208, 186, 196))])
-    grain = periodic_noise(rng, 6, 1.0) * 0.012
-    ripples = np.sin(swirl * 9) * 0.6 + periodic_noise(rng, 60, 2.0) * 0.4
-    rgb = shade(colours + grain[..., None], ripples, 0.5, sheen=0.2)
+    colours = ramp(t, [(0.0, (214, 204, 222)), (0.2, (232, 214, 198)), (0.38, (230, 198, 192)),
+                       (0.52, (238, 226, 208)), (0.66, (214, 220, 198)), (0.82, (236, 214, 180)),
+                       (1.0, (226, 206, 212))])
+    vein_field = warp(periodic_noise(rng, 700, 2.4), dy * 0.8, dx * 0.8)
+    veins = np.exp(-np.abs(vein_field) * 18)
+    colours = colours * (1 - veins[..., None] * 0.35) + np.array([0.97, 0.95, 0.92]) * veins[..., None] * 0.35
+    relief = periodic_noise(rng, 800, 2.8) + swirl * 0.25
+    rgb = shade(colours, relief * 1.5, 0.22, sheen=0.12)
+    rgb += (rng.random(rgb.shape[:2]) - 0.5)[..., None] / 255  # dithering against banding
     save(to_image(rgb), "terrain/wax-o-marbled-wax.png")
 
-    # poured wax: smooth cream with the flow lines of a slow pour
-    flow = periodic_noise(rng, 900, 2.4)
-    fdx = periodic_noise(rng, 500, 2.2) * 60
-    lines = np.sin(warp(flow, fdx, fdx * 0.5) * 14)
+    # poured wax: smooth ivory, a few wide, faint rings where the pour spread
+    flow = periodic_noise(rng, 1000, 2.8)
+    fdx = periodic_noise(rng, 600, 2.6) * 80
+    rings = np.sin(warp(flow, fdx, fdx * 0.6) * 5)
     t = (flow - flow.min()) / (flow.max() - flow.min())
-    colours = ramp(t, [(0.0, (222, 200, 170)), (0.5, (236, 218, 190)), (1.0, (226, 206, 184))])
-    rgb = shade(colours + (periodic_noise(rng, 5, 1.0) * 0.008)[..., None], lines * 0.5, 0.8, sheen=0.35)
+    colours = ramp(t, [(0.0, (230, 214, 190)), (0.5, (240, 228, 206)), (1.0, (234, 220, 200))])
+    # faint pale blooms, as set soy wax frosts
+    bloom = np.clip(periodic_noise(rng, 140, 2.2) - 0.6, 0, None)
+    colours = colours + bloom[..., None] * 0.05
+    rgb = shade(colours, rings * 0.6 + flow * 0.8, 0.25, sheen=0.18)
+    rgb += (rng.random(rgb.shape[:2]) - 0.5)[..., None] / 255
     save(to_image(rgb), "terrain/wax-o-poured-wax.png")
 
     # waxy rock: brown-grey stone with amber ozokerite veins
-    rock = periodic_noise(rng, 120, 2.0) + periodic_noise(rng, 20, 1.5) * 0.4
+    rock = periodic_noise(rng, 160, 2.2) + periodic_noise(rng, 30, 1.8) * 0.2
     t = (rock - rock.min()) / (rock.max() - rock.min())
     colours = ramp(t, [(0.0, (92, 72, 60)), (0.5, (128, 104, 86)), (1.0, (156, 132, 110))])
     veins_field = warp(periodic_noise(rng, 400, 2.0), periodic_noise(rng, 200, 2.0) * 80, 0)
     veins = np.clip(1 - np.abs(veins_field) * 6, 0, 1) ** 2
     amber = np.array([200, 128, 48], dtype=np.float32) / 255
     colours = colours * (1 - veins[..., None] * 0.85) + amber * veins[..., None] * 0.85
-    rgb = shade(colours, rock * 1.2 - veins * 0.5, 1.4, sheen=0.1)
+    rgb = shade(colours, rock * 1.2 - veins * 0.5, 0.8, sheen=0.1)
     save(to_image(rgb), "terrain/wax-o-waxy-rock.png")
 
     # fertile soil: dark crumbly loam, straw bits, faint wax veins

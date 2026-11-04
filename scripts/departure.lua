@@ -267,12 +267,47 @@ local function tick_moths()
   end
 end
 
+-- ---------------------------------------------------------------- only hornets and moths on Wax-O
+
+-- Hornet nests are copies of the biter spawner, so when hornets settle a new
+-- colony Factorio may build any spawner or worm of the game there. On Wax-O,
+-- a biter or spitter spawner becomes a hornet nest; worms and stray biters go.
+local function is_wax_o_enemy(entity)
+  return string.find(entity.name, "^wax%-o%-") ~= nil
+end
+
+local function keep_wax_o_wild(entity)
+  if not (entity and entity.valid) or entity.surface.name ~= "wax-o" or is_wax_o_enemy(entity) then return end
+  if entity.force.name ~= "enemy" then return end
+  local surface, position, kind = entity.surface, entity.position, entity.type
+  entity.destroy()
+  if kind == "unit-spawner" then
+    surface.create_entity{name = "wax-o-hornet-nest", position = position, force = "enemy"}
+  end
+end
+
+local function sweep_wax_o()
+  local surface = wax_o()
+  if not surface then return end
+  for _, entity in pairs(surface.find_entities_filtered{force = "enemy", type = {"unit-spawner", "turret", "unit"}}) do
+    keep_wax_o_wild(entity)
+  end
+end
+
 -- ---------------------------------------------------------------- module
 
 M.on_init = function() state() end
-M.on_configuration_changed = function() state() lit_names = nil end
+M.on_configuration_changed = function() state() lit_names = nil sweep_wax_o() end
 
 M.events = {
+  [defines.events.on_biter_base_built] = function(event) keep_wax_o_wild(event.entity) end,
+  [defines.events.on_chunk_generated] = function(event)
+    if event.surface.name ~= "wax-o" then return end
+    for _, entity in pairs(event.surface.find_entities_filtered{area = event.area, force = "enemy",
+                                                                type = {"unit-spawner", "turret", "unit"}}) do
+      keep_wax_o_wild(entity)
+    end
+  end,
   [defines.events.on_gui_opened] = function(event)
     local entity = event.entity
     if entity and entity.valid and entity.name == "wax-o-shuttle-silo" then

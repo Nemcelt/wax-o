@@ -28,6 +28,7 @@ data:extend({
 
 local beach = table.deepcopy(data.raw.tile["wax-o-marbled-wax"] or data.raw.tile["fulgoran-sand"])
 beach.name = "wax-o-coast-sand"
+beach.layer = 11 -- above the wax grounds (see prototypes/tiles.lua)
 beach.order = "z[wax-o]-e"
 beach.subgroup = "wax-o-tiles"
 beach.map_color = {226, 204, 160}

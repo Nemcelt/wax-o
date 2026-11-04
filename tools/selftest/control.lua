@@ -230,6 +230,12 @@ script.on_event(defines.events.on_tick, function()
       if not ok then check(false, "module runtime check " .. name, tostring(err)) end
     end
   end
+  -- only Wax-O's own enemies on Wax-O
+  local strangers = 0
+  for _, entity in pairs(game.surfaces["wax-o"].find_entities_filtered{force = "enemy", type = {"unit-spawner", "turret", "unit"}}) do
+    if not string.find(entity.name, "^wax%-o%-") then strangers = strangers + 1 end
+  end
+  check(strangers == 0, "no biter, spitter or worm on Wax-O", tostring(strangers))
   local line = storage.line
   local candles = line and line.valid and line.get_inventory(OUTPUT).get_item_count("wax-o-ozokerite-candle") or 0
   check(candles > 0, "the pouring line poured candles in 10 s", tostring(candles))

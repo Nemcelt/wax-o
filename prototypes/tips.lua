@@ -30,6 +30,9 @@ data:extend({{type = "tips-and-tricks-item-category", name = "wax-o", order = "0
 tip("wax-o", "a", {is_title = true, tag = "[planet=wax-o]", starting_status = "suggested"})
 tip("wax-o-first-candles", "b", {indent = 1, tag = "[item=wax-o-ozokerite-candle]", dependencies = {"wax-o"}})
 tip("wax-o-energy", "c", {indent = 1, tag = "[item=wax-o-ozokerite]", after = "wax-o-first-pour", dependencies = {"wax-o"}})
+tip("wax-o-power-tip", "c2", {indent = 1, tag = "[item=steam-engine]", after = "steam-power", dependencies = {"wax-o"}})
+tip("wax-o-defence-tip", "c3", {indent = 1, tag = "[item=gun-turret]", after = "wax-o-first-pour",
+                               needs = {"unit", "wax-o-moth"}, dependencies = {"wax-o"}})
 tip("wax-o-fields-tip", "d", {indent = 1, tag = "[item=wax-o-soybean]", after = "automation-science-pack",
                              dependencies = {"wax-o"}})
 tip("wax-o-bees-tip", "e", {indent = 1, tag = "[item=wax-o-beehive]", after = "wax-o-fields",

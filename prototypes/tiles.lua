@@ -6,7 +6,7 @@ local G = "__wax-o__/graphics/"
 local fulgora_sand = data.raw.tile["fulgoran-sand"]
 local sand = data.raw.tile["sand-1"]
 
-local function wax_tile(name, order, map_color, probability)
+local function wax_tile(name, order, map_color, probability, layer)
   local tile = table.deepcopy(fulgora_sand)
   tile.name = name
   tile.order = "z[wax-o]-" .. order
@@ -14,6 +14,9 @@ local function wax_tile(name, order, map_color, probability)
   tile.factoriopedia_alternative = nil
   tile.sprite_usage_surface = nil
   tile.map_color = map_color
+  -- each ground on its own layer: the higher one blends over the lower with soft
+  -- edges; on the same layer they would meet in hard squares
+  tile.layer = layer
   tile.autoplace = {probability_expression = probability}
   tile.variants.material_background.picture = G .. "terrain/" .. name .. ".png"
   tile.transitions = table.deepcopy(sand.transitions)
@@ -37,11 +40,11 @@ data:extend({
 
 data:extend({
   -- swirled pastel wax, most of the land
-  wax_tile("wax-o-marbled-wax", "a", {196, 164, 150}, "0.45 + noise_layer_noise(71) * 0.6"),
+  wax_tile("wax-o-marbled-wax", "a", {196, 164, 150}, "0.45 + noise_layer_noise(71) * 0.6", 5),
   -- smooth cream wax, freshly poured
-  wax_tile("wax-o-poured-wax", "b", {214, 190, 156}, "0.25 + noise_layer_noise(72) * 0.7"),
+  wax_tile("wax-o-poured-wax", "b", {214, 190, 156}, "0.25 + noise_layer_noise(72) * 0.7", 4),
   -- darker ozokerite-stained ground
-  wax_tile("wax-o-waxy-rock", "c", {140, 104, 72}, "-0.1 + noise_layer_noise(73) * 0.9"),
+  wax_tile("wax-o-waxy-rock", "c", {140, 104, 72}, "-0.1 + noise_layer_noise(73) * 0.9", 7),
   -- the plains: dark loam where crops grow (and wild soy, rapeseed and sunflowers)
-  wax_tile("wax-o-fertile-soil", "d", {92, 74, 52}, "wax_o_plains * 2 - 0.4"),
+  wax_tile("wax-o-fertile-soil", "d", {92, 74, 52}, "wax_o_plains * 2 - 0.4", 9),
 })
