@@ -536,6 +536,15 @@ local function cross(player)
   player.print({"wax-o-twin.crossed", planet_name(target)})
 end
 
+--- "wax-o", "magneta", "twin" (a Duo milestone) or nil, from the technology name
+--- (same rule as the icon badges in data-final-fixes.lua).
+local function research_planet(name)
+  if string.find(name, "^wax%-o%-twin%-") then return "twin" end
+  if string.find(name, "^magneta%-") or name == "planet-discovery-magneta" then return "magneta" end
+  if string.find(name, "^wax%-o%-") or name == "planet-discovery-wax-o" then return "wax-o" end
+  return nil
+end
+
 -- ---------------------------------------------------------------- setup
 
 local function setup_world()
@@ -639,6 +648,9 @@ M.events = {
   end,
   [defines.events.on_research_finished] = function(event)
     local name = event.research.name
+    -- whose research it is, in the chat: Waxo, Magneta or both (Duo milestones)
+    local whose = research_planet(name)
+    if whose and twins() then event.research.force.print({"wax-o-twin.research-done-" .. whose, name}) end
     if twins() and (name == FIRST_CONTACT or string.find(name, "^wax%-o%-twin%-relay%-link%-")) then
       state().cap = -1
       event.research.force.print({"wax-o-twin.power-now", watts(power_cap(event.research.force) * EFFICIENCY)})
