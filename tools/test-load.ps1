@@ -98,6 +98,15 @@ if ($missing) {
 }
 Write-Host "OK: every mod file exists" -ForegroundColor Green
 
+# Every name the game shows must be translated (no "Unknown key").
+$localeReport = & python (Join-Path $PSScriptRoot "check_locale.py") $dumpPath
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "FAILED: missing translations" -ForegroundColor Red
+  $localeReport | ForEach-Object { Write-Host "  $_" }
+  exit 1
+}
+Write-Host "OK: every name is translated (fr, en)" -ForegroundColor Green
+
 $map = Join-Path $testRoot "test-map.zip"
 foreach ($report in "wax-o-selftest.txt", "wax-o-selftest-runtime.txt") {
   Remove-Item (Join-Path $writeDir "script-output\$report") -ErrorAction SilentlyContinue
