@@ -563,7 +563,8 @@ for _, name in pairs(exchange_machines) do table.insert(exchange_recipes, name) 
 milestone{
   name = "wax-o-twin-exchange", order = "b", count = 50, time = 20,
   -- the grease needs refined rapeseed oil
-  prerequisites = {"wax-o-twin-first-contact", "wax-o-oil-refining"},
+  -- the precision pouring line needs Magneta's thermostats
+  prerequisites = {"wax-o-twin-first-contact", "wax-o-oil-refining", "magneta-motors"},
   recipes = exchange_recipes,
 }
 -- Magneta's recipes that use Wax-O's cartridges and grease (small steps: at
@@ -623,7 +624,8 @@ if has_item("wax-o-shuttle-silo") and has_item("magneta-compass") then
            results = {item("wax-o-shuttle-guidance", 1)}},
     recipe{name = "wax-o-shuttle-silo-magneta", energy_required = 30,
            ingredients = {item("wax-o-shuttle-hull", 10), item("wax-o-shuttle-fuel", 10), item("wax-o-shuttle-guidance", 4),
-                          item("steel-plate", 40), pick("magneta-electromagnet", 10, "iron-plate", 40)},
+                          item("steel-plate", 40), pick("magneta-electromagnet", 10, "iron-plate", 40),
+                          pick("magneta-neodymium-magnet", 10, "iron-plate", 20)},
            results = {item("wax-o-shuttle-silo", 1)}},
   }
   for _, r in pairs(magneta_shuttle) do
@@ -637,9 +639,30 @@ end
 for _, name in pairs({"wax-o-shuttle-guidance", "wax-o-shuttle-silo"}) do
   remove_unlock(data.raw.technology["wax-o-shuttle"], name)
 end
+-- Magneta's own way to the departure, as Waxo has "wax-o-shuttle": its
+-- neodymium launch coils need the rare earths, its gyroscope runs on a
+-- ferrofluid bearing. Same pack cost as Waxo's shuttle research.
+if data.raw.technology["magneta-rare-earths"] and data.raw.recipe["wax-o-shuttle-hull-magneta"] then
+  local hull = "wax-o-shuttle-hull-magneta"
+  for i = #departure_recipes, 1, -1 do
+    if departure_recipes[i] == hull then table.remove(departure_recipes, i) end
+  end
+  local prerequisites = {"magneta-rare-earths"}
+  if data.raw.technology["magneta-ferrofluid"] then table.insert(prerequisites, "magneta-ferrofluid") end
+  data:extend({{
+    type = "technology",
+    name = "magneta-shuttle",
+    icons = {{icon = lib.icon("wax-o-shuttle-hull"), icon_size = 64}},
+    effects = {{type = "unlock-recipe", recipe = hull}},
+    prerequisites = prerequisites,
+    unit = {count = 150, time = 30, ingredients = packs({red, compass})},
+    order = "a[magneta]-z-shuttle",
+  }})
+end
+
 milestone{
   name = "wax-o-twin-departure", order = "c", count = 100, time = 30,
-  prerequisites = {"wax-o-twin-exchange", "wax-o-shuttle"},
+  prerequisites = {"wax-o-twin-exchange", "wax-o-shuttle", "magneta-shuttle"},
   recipes = departure_recipes, notes = {"departure-together"},
 }
 
@@ -779,3 +802,6 @@ if waxo_silo and data.raw.planet["magneta"] then
     if magneta_recipe.main_product == "wax-o-shuttle-silo" then magneta_recipe.main_product = name end
   end
 end
+
+-- the shuttle hull is sheathed in carnauba wax
+add_prerequisite("wax-o-shuttle", "wax-o-carnauba")

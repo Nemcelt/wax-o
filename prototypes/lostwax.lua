@@ -340,7 +340,8 @@ local function tech(params)
   -- planet-discovery-wax-o is created by prototypes/world.lua, after the modules
   local prerequisites = {}
   for _, p in pairs(params.prerequisites) do
-    if p == "planet-discovery-wax-o" or data.raw.technology[p] then table.insert(prerequisites, p) end
+    -- kept even if defined later in this batch; data.lua drops the missing ones
+    table.insert(prerequisites, p)
   end
   return {
     type = "technology",

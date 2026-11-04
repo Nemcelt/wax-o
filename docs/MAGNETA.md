@@ -208,3 +208,49 @@ Repli local : mêmes ingrédients que la recette d'origine ×4 (`waxo_fallback` 
 - La navette se pose sur Waxo **ou** Magneta : propriété cachée `wax-o-twin-launch-site` (1 sur les deux planètes) au lieu de la pression de Waxo.
 - Waxo : le guidage demande une boussole de Magneta.
 - Magneta : `wax-o-shuttle-hull-magneta` (acier, mica, cuivre), `wax-o-shuttle-guidance-magneta` (circuits, fil isolé, boussole, 2 graisses de Waxo, 2 packs boussole), `wax-o-shuttle-silo-magneta` (10 coques, **10 carburants de Waxo**, 4 guidages, 40 acier, 10 électroaimants). Chaque navette demande donc une pièce de l'autre planète.
+
+## Rythme des deux planètes
+
+Mesuré le 4 novembre 2026 avec `python tools/twin-report.py` (lit `.test/data-raw-dump.json`, écrit `tools/build/twin-report.md` et `tools/build/twin-report.html`, avec des barres). Pour chaque planète, l'outil suit l'acte I jusqu'à chaque jalon du duo, puis l'acte III jusqu'aux deux verrous, et compte : les recherches à déclencheur, les recherches de labo (packs × nombre, secondes de labo), le coût brut et les secondes d'artisanat des packs, la mise en place (un exemplaire de chaque bâtiment débloqué, posé par la planète qui s'en sert) et ce que chaque planète fabrique pour l'autre. Il n'utilise que les recettes faisables sur la planète (ressources, conditions de surface) et débloquées à l'étape. Les recherches communes et les jalons comptent pour moitié de chaque côté. Rien n'a été changé dans les prototypes : ce sont des propositions.
+
+### Ce qui ne va pas (à corriger avant d'équilibrer)
+
+1. **Des prérequis disparaissent au chargement.** Les fonctions `tech` de `coast.lua`, `workshop.lua`, `lostwax.lua` (et `magneta_logistics.lua`, sans effet ici) ne gardent un prérequis que si `data.raw.technology[nom]` existe déjà ; or les recherches du même `data:extend` n'existent pas encore. 17 recherches perdent ainsi un ou plusieurs prérequis : `wax-o-fragrance`, `wax-o-colours`, `wax-o-curing`, `wax-o-workshop-science`, `wax-o-carnauba`, `wax-o-shell-charcoal`… n'ont **plus aucun prérequis** et se font juste après le pack bougie, et la chaîne de l'acte III (`wax-o-foundry-wax` → `wax-o-chandler-science` → `wax-o-investment-casting`) est coupée. Correction : filtrer les prérequis après le `data:extend` (ou garder sans filtre ceux du même lot). Le rapport remet ces prérequis par défaut (`--as-dumped` pour les chiffres tels que chargés).
+2. **Deux recettes de Waxo attendent une recherche verte.** `iron-stick` (cadre vide de la ruche, perche à jonc) et `landfill` (tour agricole de « Champs ») ne se débloquent qu'avec `railway`/`electric-energy-distribution-1` et `landfill`, qui demandent le pack vert. Sans elles, pas de ruche, donc ni miel, ni hydromel, ni biodiesel, ni carburant de navette : **le Grand départ est impossible dans l'acte I.** Correction : débloquer `iron-stick` avec `wax-o-rushlights`, et retirer le remblai de `wax-o-agricultural-tower` (ou le remplacer, par exemple par 4 briques).
+3. **Waxo peut se passer de Magneta pour trois pièces.** Les machines et recettes de Magneta n'ont pas de condition de surface : Waxo peut faire des condensateurs (`magneta-capacitor-paraffin-paper`, à la main), des thermostats (`magneta-thermostat-wax-pellet`), des bobines (`magneta-coil` avec le fil guipé coton, dans une bobineuse posée sur Waxo) et, à l'acte III, le titane pur. Correction : déclarer dans la fiche de Magneta (`prototypes/world.lua`) `local_only = {recipes = {...}, entities = {...}}` avec les recettes et machines de Magneta (bobineuse, aimanteur, four à induction, bassin, four de frittage, creuset à lévitation, et les recettes de bobine, condensateur, thermostat, aimant, moteur).
+4. **Prérequis implicites.** « Échange régulier » débloque la ligne au thermostat, mais le thermostat vient de `magneta-motors`, que rien n'exige ; `wax-o-shuttle` demande la cire de carnauba (`wax-o-carnauba`), que rien n'exige non plus. À ajouter : `magneta-motors` dans `wax-o-twin-exchange`, `wax-o-carnauba` dans `wax-o-shuttle`.
+
+### Les chiffres (prérequis remis)
+
+| Étape | Labo Waxo | Labo Magneta | Écart | Artisanat Waxo | Artisanat Magneta | Écart |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Premier contact | 450 s | 450 s | 0 % | 2 137 s | 3 298 s | 54 % |
+| Échange régulier | 2 325 s | 1 425 s | 63 % | 6 953 s | 6 392 s | 9 % |
+| Recettes nobles | 750 s | 750 s | 0 % | 3 319 s | 3 664 s | 10 % |
+| Grand départ | 28,7 k s | 1 500 s | ×19 | 99,8 k s | 13,2 k s | ×7,5 |
+| **Acte I en entier** | **32,2 k s** | **4,1 k s** | **×7,8** | **112 k s** | **27 k s** | **×4,2** |
+| Verrous de l'acte III | 57,1 k s | 68,6 k s | 20 % | 134 k s | 190 k s | 42 % |
+
+- Les packs se valent : bougie 11 bruts / 37 s, boussole 10 / 41 s, atelier 25 / 46 s ; à l'acte III, cirière 17 / 57 s et lévitation 13 / 56 s. Le déséquilibre vient du **nombre de recherches**, pas des recettes.
+- Jusqu'à « Recettes nobles », les deux planètes vont du même pas. Le Premier contact coûte plus à Magneta (bobines de champ, four, bobineuse : le courant des deux bases), c'est voulu.
+- **Le Grand départ casse tout** : Waxo doit faire 15 recherches de son arbre (ruche, coco, carnauba, biocarburants, mèches, parfums, couleurs, cure, pack atelier, navette : 27 k s de labo, 1 335 packs bougie, 250 packs atelier), Magneta aucune. Rien de l'arbre de Magneta après `magneta-motors` n'est demandé : `magneta-separation` et `magneta-rare-earths` ne servent qu'à l'acte III, `magneta-ferrofluid` à rien. Magneta aurait fini son acte I bien avant Waxo et attendrait, les mains vides, puisque seuls les packs bougie de Waxo font avancer la recherche commune.
+- Les envois : Waxo envoie 5 sortes (fil de coton, papier, graisse, cartouches, carburant), Magneta 6 (bobines, aimants, boussoles, thermostats, condensateurs, moteurs). En quantité brute, Waxo envoie plus à l'acte I (le carburant de navette pèse lourd) ; à l'acte III, le pack lévitation (2 condensateurs) fait venir **~2 000 papiers paraffinés** de Waxo, alors que Magneta n'envoie presque rien (titane pur). L'idée « Magneta envoie plus » n'est vraie qu'en sortes, pas en volume.
+
+### Propositions
+
+À l'acte I (cible : moins de 30 % d'écart au Grand départ) :
+- **Donner un vrai chemin à Magneta jusqu'au départ.** Ajouter `magneta-rare-earths` (qui amène `magneta-separation`) et `magneta-ferrofluid` aux prérequis de `wax-o-twin-departure` (+7,6 k s), et le justifier dans la navette : 10 aimants au néodyme (`magneta-neodymium-magnet`) dans `wax-o-shuttle-silo-magneta`, et des moteurs au ferrofluide dans son guidage.
+- **Une recherche « navette » pour Magneta**, miroir de `wax-o-shuttle` : `magneta-shuttle`, 250 × 30 s, rouge + boussole, qui débloque la coque et le guidage de Magneta, prérequis du Grand départ (+7,5 k s).
+- **Alléger le chemin de Waxo d'environ 7 k s** : `wax-o-shuttle` 250 → 150, `wax-o-biofuels` 150 → 100, `wax-o-carnauba` 100 → 60, `wax-o-curing`, `wax-o-hydrogenation`, `wax-o-fermentation` 75 → 50, `wax-o-workshop-science` 100 → 75.
+- **Monter un peu Magneta** : `magneta-motors` 50 → 75, `magneta-separation` 75 → 100, `magneta-ferrofluid` 100 → 125, `magneta-rare-earths` 150 → 200.
+- Ensemble : Waxo ~25 k s, Magneta ~22 k s (15 %). « Échange régulier » : ajouter `magneta-separation` à ses prérequis (Magneta 2 550 s contre 2 325 s), ou passer `wax-o-oil-refining` de 60 à 30.
+
+À l'acte III : une fois `magneta-separation` et `magneta-rare-earths` passés dans l'acte I, Magneta tombe à ~63 k s contre 57 k s (10 %) ; rien d'autre à faire. Pour que Magneta envoie plus, faire entrer le titane pur dans un second objet de Waxo (par exemple le pack cirière), ou rendre le condensateur au papier moins intéressant pour le pack lévitation.
+
+Relancer après chaque changement : `tools\test-load.ps1 -WithDuo` (Factorio fermé) pour refaire le dump, puis `python tools/twin-report.py`.
+
+### Après les corrections du 4 novembre
+
+Appliqué : les prérequis perdus au chargement sont rétablis (`data.lua` ne retire plus que les prérequis vraiment absents), les baguettes de fer arrivent avec les joncs, la tour agricole se fait sans remblai, les pièces et machines de Magneta ne se fabriquent que sur Magneta, l'échange régulier demande les moteurs de Magneta, la navette de Waxo demande la carnauba, une recherche « Navette de Magneta » (terres rares et ferrofluide) précède le Grand départ, et les recherches de Waxo de l'acte I sont allégées (navette 150, biocarburants 100, carnauba 60, cure, hydrogénation et fermentation 50, pack Atelier 75). Les coûts de Magneta n'ont pas changé.
+
+Résultat (`python tools/twin-report.py`) : sur tout l'acte I, 25,4 k secondes de labo pour Waxo contre 16,2 k pour Magneta (avant : 32,2 k contre 4,1 k). Les verrous de l'acte III sont à 10 % d'écart. Waxo porte encore plus de recherche que Magneta à l'acte I : à trancher.

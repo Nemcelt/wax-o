@@ -17,6 +17,19 @@ for _, module in pairs({"bees", "coast", "workshop", "logistics", "departure", "
   if not ok and not string.find(tostring(err), "not found", 1, true) then error(err) end
 end
 
+-- Modules list prerequisites that may be defined later in the same batch, or
+-- by a module that is missing: once every module is loaded, drop the missing
+-- ones (planet discoveries come later, from prototypes/world.lua).
+for _, tech in pairs(data.raw.technology) do
+  if tech.prerequisites then
+    local kept = {}
+    for _, name in pairs(tech.prerequisites) do
+      if data.raw.technology[name] or string.find(name, "^planet%-discovery%-") then table.insert(kept, name) end
+    end
+    tech.prerequisites = kept
+  end
+end
+
 -- The first steps: trigger technologies over the starting recipes of the core and modules.
 require("prototypes.progression")
 require("prototypes.tips")

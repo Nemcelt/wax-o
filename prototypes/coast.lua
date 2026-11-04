@@ -338,7 +338,8 @@ local function tech(params)
   for _, name in pairs(params.recipes) do table.insert(effects, {type = "unlock-recipe", recipe = name}) end
   local prerequisites = {}
   for _, name in pairs(params.prerequisites) do
-    if data.raw.technology[name] then table.insert(prerequisites, name) end
+    -- kept even if defined later in this batch; data.lua drops the missing ones
+    table.insert(prerequisites, name)
   end
   return {
     type = "technology",
@@ -364,12 +365,12 @@ data:extend({
                "wax-o-refine-soy-oil-carbon", "wax-o-refine-rapeseed-oil-carbon", "wax-o-biomass-boiler"},
   },
   tech{
-    name = "wax-o-carnauba", count = 100, prerequisites = {"wax-o-coconut"},
+    name = "wax-o-carnauba", count = 60, prerequisites = {"wax-o-coconut"},
     recipes = {"wax-o-dry-carnauba-leaves", "wax-o-thresh-carnauba-leaves", "wax-o-melt-carnauba-powder",
                "wax-o-cast-carnauba-wax", "wax-o-rapeseed-pillar-candle-carnauba"},
   },
   tech{
-    name = "wax-o-biofuels", count = 150, prerequisites = {"wax-o-coconut", "wax-o-fermentation"},
+    name = "wax-o-biofuels", count = 100, prerequisites = {"wax-o-coconut", "wax-o-fermentation"},
     recipes = biofuel_recipes,
   },
 })

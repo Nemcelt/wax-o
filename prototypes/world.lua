@@ -157,13 +157,44 @@ if data.raw.planet["magneta"] then
     },
   })
 
-  DuoStars.register_world{
+  -- What Magneta makes stays on Magneta, except what it ships through the Relay
+-- (docs/MAGNETA.md): its machines, and every recipe that makes one of its
+-- parts, are Magneta-only, so Waxo cannot make them for itself.
+local MAGNETA_PARTS = {
+  "magneta-electric-motor", "magneta-ferrite-magnet", "magneta-thermostat", "magneta-coil", "magneta-capacitor",
+  "magneta-compass", "magneta-compass-pack", "magneta-electromagnet", "magneta-neodymium-magnet",
+  "magneta-insulated-wire", "magneta-sintered-magnet", "magneta-pure-titanium", "magneta-precision-inductor",
+  "magneta-levitation-pack", "magneta-levitron",
+}
+local MAGNETA_MACHINES = {
+  "magneta-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator", "magneta-coil-winder",
+  "magneta-magnetizer", "magneta-ferrofluid-basin", "magneta-sintering-furnace", "magneta-levitation-melter",
+}
+local function magneta_only()
+  local parts, recipes, entities = {}, {}, {}
+  for _, name in pairs(MAGNETA_PARTS) do parts[name] = true end
+  for name, recipe in pairs(data.raw.recipe) do
+    for _, result in pairs(recipe.results or {}) do
+      if parts[result.name] then table.insert(recipes, name) break end
+    end
+  end
+  for _, name in pairs(MAGNETA_MACHINES) do
+    for _, kind in pairs({"assembling-machine", "furnace", "electric-energy-interface"}) do
+      if data.raw[kind][name] then table.insert(entities, name) break end
+    end
+  end
+  table.sort(recipes)
+  return {recipes = recipes, entities = entities}
+end
+
+DuoStars.register_world{
     name = "magneta",
     start = true,
     visits = {
       {after = "lumen", discovery = "planet-discovery-magneta", gate = "magneta-field-mastery", opens = "inner-planets"},
     },
     keys = keys("magneta-precision-inductor", "duo-stars-board-5", 2),
+    local_only = magneta_only(),
     tiers = concat(
       tiers("magneta-magnetics", {
         {"magneta-induction-furnace"}, {"magneta-magnetic-separator"}, {"magneta-coil-winder"},

@@ -223,6 +223,9 @@ end
 --- Power the Relay can carry now (W). Without the exchange module (no first
 --- contact research) the base power is there from the start.
 local function power_cap(force)
+  -- a test override (/twin-power, scripts/playtest.lua)
+  local override = state().cap_override
+  if override then return override end
   if force.technologies[FIRST_CONTACT] and not researched(force, FIRST_CONTACT) then return START_CAP end
   local level = 0
   for i = 1, 3 do
@@ -673,7 +676,7 @@ M.events = {
     local name = event.research.name
     -- whose research it is, in the chat: Waxo, Magneta or both (Duo milestones)
     local whose = research_planet(name)
-    if whose and twins() then event.research.force.print({"wax-o-twin.research-done-" .. whose, name}) end
+    if whose and twins() and not event.by_script then event.research.force.print({"wax-o-twin.research-done-" .. whose, name}) end
     if twins() and (name == FIRST_CONTACT or string.find(name, "^wax%-o%-twin%-relay%-link%-")) then
       state().cap = -1
       event.research.force.print({"wax-o-twin.power-now", watts(power_cap(event.research.force) * EFFICIENCY)})
@@ -700,6 +703,8 @@ commands.add_command("twin-switch", {"wax-o-twin.command-help"}, function(comman
 end)
 
 M.remote = {
+  -- tests: carry exactly this many watts (nil: back to research)
+  twin_set_power_cap = function(watts) state().cap_override = watts; state().cap = -1 end,
   -- a player's home planet ("wax-o", "magneta"), nil while choosing
   twin_home = function(player_index)
     local rec = state().players[player_index]

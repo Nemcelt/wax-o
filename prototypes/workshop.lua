@@ -384,7 +384,8 @@ local function tech(params)
   for _, p in pairs(params.packs) do table.insert(ingredients, {p, 1}) end
   local prerequisites = {}
   for _, p in pairs(params.prerequisites) do
-    if data.raw.technology[p] then table.insert(prerequisites, p) end
+    -- kept even if defined later in this batch; data.lua drops the missing ones
+    table.insert(prerequisites, p)
   end
   return {
     type = "technology",
@@ -428,9 +429,9 @@ data:extend({
   tech{name = "wax-o-scented-wax", icon = "wax-o-fragrance", count = 50, packs = RG, prerequisites = {"wax-o-fragrance"},
        recipes = {"wax-o-melt-soy-wax-hot", "wax-o-scent-soy-wax", "wax-o-wax-cooler", "wax-o-cool-scented-soy-wax"}},
   tech{name = "wax-o-colours", count = 50, packs = RG, prerequisites = {"wax-o-wicks"}, recipes = colour_recipes},
-  tech{name = "wax-o-curing", count = 75, packs = RG, prerequisites = {"wax-o-scented-wax", "wax-o-colours", "wax-o-calibrated-wicks"},
+  tech{name = "wax-o-curing", count = 50, packs = RG, prerequisites = {"wax-o-scented-wax", "wax-o-colours", "wax-o-calibrated-wicks"},
        recipes = cure_recipes},
   tech{name = "wax-o-recycling", count = 50, packs = RG, prerequisites = {"wax-o-curing"},
        recipes = {"wax-o-candle-recycler", "wax-o-recycle-second-choice", "wax-o-recycle-scraps", "wax-o-melt-recovered-wax"}},
-  tech{name = "wax-o-workshop-science", count = 100, packs = RG, prerequisites = {"wax-o-curing"}, recipes = pack_recipes},
+  tech{name = "wax-o-workshop-science", count = 75, packs = RG, prerequisites = {"wax-o-curing"}, recipes = pack_recipes},
 })

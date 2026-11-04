@@ -301,7 +301,7 @@ data:extend({
                "wax-o-rolled-beeswax-candle"},
   },
   tech{
-    name = "wax-o-fermentation", count = 75, packs = {"automation-science-pack", "wax-o-candle-pack"},
+    name = "wax-o-fermentation", count = 50, packs = {"automation-science-pack", "wax-o-candle-pack"},
     prerequisites = {"wax-o-honey-extraction"},
     recipes = {"wax-o-fermenter", "wax-o-ferment-mead", "wax-o-distil-ethanol", "wax-o-propolis-tincture"},
   },

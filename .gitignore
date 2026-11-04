@@ -3,3 +3,4 @@ tools/build/
 .test/
 Thumbs.db
 __pycache__/
+dist/

@@ -6,6 +6,8 @@ Deux planètes de départ jumelles pour Factorio 2.1 + Space Age et Duo Stars, �
 
 Cahiers des charges : Waxo, Waxo & Magneta ; conception de Magneta : `docs/MAGNETA.md`.
 
+**Version 0.3.0** (voir `changelog.txt`), demande Duo Stars 0.9.0. Pour installer et lancer une partie à deux : [docs/JOUER-A-DEUX.md](docs/JOUER-A-DEUX.md).
+
 ## État : jalon 1, squelette jouable
 
 | Domaine | Contenu |
@@ -40,6 +42,7 @@ Fermer Factorio avant les tests.
 | `powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-WithDuo]` | Charge le mod dans un Factorio isolé, vérifie les images, génère une carte, vérifie la planète et fait couler une bougie par un fondoir et une ligne de coulée |
 | `powershell -ExecutionPolicy Bypass -File tools\screenshots.ps1` | Après le test : ouvre la carte de test avec les graphismes et prend des captures (jour, nuit, vue large) dans `tools\build\screenshots\` |
 | `blender --background --factory-startup --python tools\concept.py -- scene --night` | Rendus d'ambiance (prototype visuel) |
+| `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Fabrique `dist\wax-o_<version>.zip` (seulement ce que le jeu lit) et vérifie que chaque fichier du dernier dump de `test-load.ps1` y est |
 
 ## Jouer avec la version en développement
 

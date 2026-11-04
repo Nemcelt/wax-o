@@ -1,4 +1,33 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-11-04
+  Major Features:
+    - Magneta, a twin starting planet of aurora and current: magnetite, monazite and mica, lodestones, ferrofluid lakes, field coils that follow the magnetic storms, its own machines and the Compass pack.
+    - Two players, two planets: at the start the first player chooses Waxo or Magneta, the next one lands on the other. Each player respawns on their own planet until they leave.
+    - The Duo Relay: one shared chest on each planet, placed near the landing site. It also carries Magneta's power to Waxo (20 % loss): 400 kW from the start, then 1, 3, 8 and 20 MW with first contact and the "Relay link" research.
+    - Exchanges: Waxo makes no electricity, Magneta has no fuel, organics or wax. Each planet needs parts from the other (Waxo sends 5 kinds, Magneta 7 plus power), with costlier local fallbacks. Four duo milestones need both science packs, and each shuttle needs a part from the other planet: you leave together.
+    - Act III after Lumen, on each planet: paraffin refining and the lost-wax foundry on Waxo (Chandler pack, lost-wax casting gate), sintered magnets and levitation melting on Magneta (Levitation pack, field mastery gate). Both gates are needed for the inner planets.
+  Features:
+    - Solo mode (map setting): one player plays both planets; the Relay panel has a "Cross to ..." button. Admins also have /twin-switch.
+    - Filing crawlers and colossi on Magneta, from filing nests far from the start: no attack in the first 35 minutes, then raids on working electric machines, more at night, bigger in a great storm.
+    - Magneta logistics: coil pylons, great pylon, aurora lamp, shielded crates, electromagnetic inserter, basalt wall.
+    - Electric twins of Waxo's melter and pouring line: the induction melter and the precision pouring line.
+    - Magneta's own shuttle silo.
+    - Duo Stars keys: titanium castings from Waxo go into the tier-5 frames, precision inductors from Magneta into the tier-5 control boards.
+    - Building tiers 2 to 6 for both planets' machine lines, made by Duo Stars from act II (act III buildings from Lumen data).
+    - Admin cheat commands for playtests: /twin-act 1|2|3, /twin-power <MW>, /twin-raid. Every use is announced in the chat.
+  Changes:
+    - The mod is now called "Waxo & Magneta", and Wax-O is now Waxo (internal names unchanged, saves keep working).
+    - Waxo's fields no longer wait for first contact: the Relay's 400 kW are enough for them.
+    - Same recipe and research costs on both planets; Magneta's difficulty is in sending more.
+    - Requires Duo Stars 0.9.0.
+  Graphics:
+    - Planet badges on every Waxo or Magneta technology icon (both on duo milestones), and research chat lines tagged with the planet.
+    - New planet views: Waxo with wax continents, sunflower prairies and candle lights at night; Magneta with aurora ovals and ferrofluid seas. 256 px pictures in the start window.
+    - Rendered Magneta ground, ores and decoratives; Blender models for every new machine and enemy; ground light at the Relays; mod thumbnail.
+  Info:
+    - Tips & Tricks entries for the twin planets.
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-11-04
   Changes:

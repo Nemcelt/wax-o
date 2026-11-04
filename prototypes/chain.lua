@@ -19,7 +19,7 @@ local recipes = {
   -- tools of the trade
   recipe{name = "wax-o-agricultural-tower", energy_required = 10, icons = {{icon = "__space-age__/graphics/icons/agricultural-tower.png", icon_size = 64}},
          subgroup = "wax-o-machines", order = "c0",
-         ingredients = {item("steel-plate", 10), item("electronic-circuit", 3), item("wax-o-oilcake", 20), item("landfill", 1)},
+         ingredients = {item("steel-plate", 10), item("electronic-circuit", 3), item("wax-o-oilcake", 20), item("stone-brick", 10)},
          results = {item("agricultural-tower", 1)}},
   recipe{name = "wax-o-huller", energy_required = 3, ingredients = {item("iron-gear-wheel", 10), item("iron-plate", 10), item("wax-o-ozokerite", 10)}, results = {item("wax-o-huller", 1)}},
   recipe{name = "wax-o-screw-press", energy_required = 4, ingredients = {item("steel-plate", 6), item("iron-gear-wheel", 15), item("copper-plate", 10), item("wax-o-ozokerite", 15)}, results = {item("wax-o-screw-press", 1)}},
@@ -138,7 +138,7 @@ data:extend({
                "wax-o-winterisation-tank", "wax-o-winterise-sunflower-oil"},
   },
   tech{
-    name = "wax-o-hydrogenation", count = 75, time = 20, packs = {"automation-science-pack", "wax-o-candle-pack"},
+    name = "wax-o-hydrogenation", count = 50, time = 20, packs = {"automation-science-pack", "wax-o-candle-pack"},
     prerequisites = {"wax-o-oil-refining", "wax-o-candle-science"},
     recipes = {"wax-o-electrolyser", "wax-o-electrolysis", "wax-o-copper-catalyst", "wax-o-hydrogenator",
                "wax-o-hydrogenate-soy-oil", "wax-o-melt-soy-wax", "wax-o-soy-jar-candle"},
