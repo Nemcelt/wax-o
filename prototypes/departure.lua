@@ -254,7 +254,7 @@ data:extend({{
     {type = "nothing", effect_description = {"wax-o-departure.shuttle-effect"}},
   },
   prerequisites = prerequisites,
-  unit = {count = 150, time = 30, ingredients = packs},
+  unit = {count = 100, time = 30, ingredients = packs},
   order = "z[wax-o]-z[shuttle]",
 }})
 

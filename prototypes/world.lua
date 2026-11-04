@@ -164,11 +164,12 @@ local MAGNETA_PARTS = {
   "magneta-electric-motor", "magneta-ferrite-magnet", "magneta-thermostat", "magneta-coil", "magneta-capacitor",
   "magneta-compass", "magneta-compass-pack", "magneta-electromagnet", "magneta-neodymium-magnet",
   "magneta-insulated-wire", "magneta-sintered-magnet", "magneta-pure-titanium", "magneta-precision-inductor",
-  "magneta-levitation-pack", "magneta-levitron",
+  "magneta-levitation-pack", "magneta-levitron", "magneta-magnetic-bearing", "magneta-transformer",
 }
 local MAGNETA_MACHINES = {
   "magneta-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator", "magneta-coil-winder",
   "magneta-magnetizer", "magneta-ferrofluid-basin", "magneta-sintering-furnace", "magneta-levitation-melter",
+  "magneta-flywheel", "magneta-magnetometer", "magneta-transformer-station",
 }
 local function magneta_only()
   local parts, recipes, entities = {}, {}, {}
@@ -179,7 +180,8 @@ local function magneta_only()
     end
   end
   for _, name in pairs(MAGNETA_MACHINES) do
-    for _, kind in pairs({"assembling-machine", "furnace", "electric-energy-interface"}) do
+    for _, kind in pairs({"assembling-machine", "furnace", "electric-energy-interface",
+                          "accumulator", "radar", "electric-pole"}) do
       if data.raw[kind][name] then table.insert(entities, name) break end
     end
   end

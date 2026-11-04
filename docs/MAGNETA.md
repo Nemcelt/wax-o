@@ -253,4 +253,13 @@ Relancer après chaque changement : `tools\test-load.ps1 -WithDuo` (Factorio fer
 
 Appliqué : les prérequis perdus au chargement sont rétablis (`data.lua` ne retire plus que les prérequis vraiment absents), les baguettes de fer arrivent avec les joncs, la tour agricole se fait sans remblai, les pièces et machines de Magneta ne se fabriquent que sur Magneta, l'échange régulier demande les moteurs de Magneta, la navette de Waxo demande la carnauba, une recherche « Navette de Magneta » (terres rares et ferrofluide) précède le Grand départ, et les recherches de Waxo de l'acte I sont allégées (navette 150, biocarburants 100, carnauba 60, cure, hydrogénation et fermentation 50, pack Atelier 75). Les coûts de Magneta n'ont pas changé.
 
-Résultat (`python tools/twin-report.py`) : sur tout l'acte I, 25,4 k secondes de labo pour Waxo contre 16,2 k pour Magneta (avant : 32,2 k contre 4,1 k). Les verrous de l'acte III sont à 10 % d'écart. Waxo porte encore plus de recherche que Magneta à l'acte I : à trancher.
+Résultat (`python tools/twin-report.py`) : sur tout l'acte I, 25,4 k secondes de labo pour Waxo contre 16,2 k pour Magneta (avant : 32,2 k contre 4,1 k). Les verrous de l'acte III sont à 10 % d'écart. Waxo portait encore plus de recherche que Magneta à l'acte I.
+
+### Équilibrage du 4 novembre (deuxième passe)
+
+Décidé : un peu des deux. Waxo est encore allégée (navette 100, biocarburants 75, pack Atelier 60, parfum, cire parfumée et couleurs 40, raffinage d'huile 40). Magneta reçoit trois vraies étapes de plus à l'acte I (module `magneta_grid`), toutes avant « Navette de Magneta » :
+- **Volants d'inertie** (`magneta-flywheel`, accumulateur 2×2) : un rotor qui tourne sur paliers magnétiques sous vide garde le surplus des orages. Recherche `magneta-flywheels`.
+- **Magnétométrie** (`magneta-magnetometer`, radar) : la prospection magnétique, comme les géologues ; elle marque sur la carte les riches gisements de magnétite et de monazite. Recherche `magneta-magnetometry`.
+- **Haute tension** (`magneta-transformer`, `magneta-transformer-station`) : le transformateur à noyau feuilleté ; la navette de Magneta en demande 4. Recherche `magneta-high-voltage`.
+
+Résultat : sur tout l'acte I, 22,2 k secondes de labo de chaque côté. Il reste plus de fabrication sur Waxo (brut +38 %, temps de fabrication +21 %), ce qui va avec ses filières agricoles ; les verrous de l'acte III sont à 10 %. Les missions de Duo Stars restent sur Nauvis : aucune avant l'acte II.

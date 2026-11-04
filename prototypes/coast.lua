@@ -370,7 +370,7 @@ data:extend({
                "wax-o-cast-carnauba-wax", "wax-o-rapeseed-pillar-candle-carnauba"},
   },
   tech{
-    name = "wax-o-biofuels", count = 100, prerequisites = {"wax-o-coconut", "wax-o-fermentation"},
+    name = "wax-o-biofuels", count = 75, prerequisites = {"wax-o-coconut", "wax-o-fermentation"},
     recipes = biofuel_recipes,
   },
 })

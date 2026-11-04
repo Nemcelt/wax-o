@@ -132,7 +132,7 @@ data:extend({
                "wax-o-stoneware-pot"},
   },
   tech{
-    name = "wax-o-oil-refining", count = 60, packs = {"automation-science-pack"},
+    name = "wax-o-oil-refining", count = 40, packs = {"automation-science-pack"},
     prerequisites = {"wax-o-pressing", "electronics"},
     recipes = {"wax-o-oil-refinery", "wax-o-bleaching-earth", "wax-o-refine-soy-oil", "wax-o-refine-rapeseed-oil",
                "wax-o-winterisation-tank", "wax-o-winterise-sunflower-oil"},
