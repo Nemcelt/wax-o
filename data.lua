@@ -12,7 +12,7 @@ require("prototypes.science")
 require("prototypes.chain")
 
 -- Modules: each one is prototypes/<module>.lua, loaded when present.
-for _, module in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "twin", "exchange"}) do
+for _, module in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "twin", "exchange"}) do
   local ok, err = pcall(require, "prototypes." .. module)
   if not ok and not string.find(tostring(err), "not found", 1, true) then error(err) end
 end
@@ -20,6 +20,11 @@ end
 -- The first steps: trigger technologies over the starting recipes of the core and modules.
 require("prototypes.progression")
 require("prototypes.tips")
+-- tips for the twin planets (Magneta, the Relay, solo mode), when present
+do
+  local ok, err = pcall(require, "prototypes.tips_twin")
+  if not ok and not string.find(tostring(err), "not found", 1, true) then error(err) end
+end
 
 -- Modules swap ingredients when another module or Duo Stars is missing (glass
 -- becomes iron...): merge the duplicates this can create.
