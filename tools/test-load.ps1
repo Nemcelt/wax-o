@@ -11,9 +11,11 @@
 
   Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-WithDuo]
     -WithDuo  also loads Duo Stars (from ..\duo-stars) to test both together.
+    -CoreOnly tests a copy without the modules (prototypes\<module>.lua...).
 #>
 param(
   [switch]$WithDuo,
+  [switch]$CoreOnly,
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe"
 )
 
@@ -29,9 +31,21 @@ New-Item -ItemType Directory -Force $modsDir, $writeDir, (Join-Path $repo ".test
 
 function Link([string]$Name, [string]$Target) {
   $link = Join-Path $modsDir $Name
+  if (Test-Path $link) {
+    $item = Get-Item $link
+    if ($item.Target -ne $Target -and "$($item.Target)" -ne $Target) { $item.Delete() }
+  }
   if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $Target | Out-Null }
 }
-Link "wax-o" $repo
+if ($CoreOnly) {
+  # a copy of the mod without the modules (tools\CONTRACT.md), to test the core alone
+  $core = Join-Path $repo "tools\build\core-copy"
+  if (Test-Path $core) { Remove-Item -Recurse -Force $core }
+  robocopy $repo $core /E /XD .git tools scripts /XF bees.lua coast.lua workshop.lua logistics.lua departure.lua "sprites_*.lua" bees.cfg coast.cfg workshop.cfg logistics.cfg departure.cfg /NFL /NDL /NJH /NJS | Out-Null
+  Link "wax-o" $core
+} else {
+  Link "wax-o" $repo
+}
 Link "wax-o-selftest" (Join-Path $repo "tools\selftest")
 $duo = Join-Path (Split-Path -Parent $repo) "duo-stars"
 if ($WithDuo) { Link "duo-stars" $duo }

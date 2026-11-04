@@ -1,7 +1,10 @@
 -- Self-test for tools/test-load.ps1.
--- On a new map: checks the Wax-O surface (ores, rushes, water, wax ground),
--- the starting recipes, and builds a melter feeding a pouring line.
--- While the map runs (benchmark): checks that the line poured a candle.
+-- On a new map: checks the Wax-O surface (ores, rushes, water, wax ground,
+-- fields), the starting recipes and technologies, builds a melter feeding a
+-- pouring line, and a powered test bench with one machine per step of the
+-- vegetable wax chain, each fed its inputs directly.
+-- While the map runs (benchmark): checks every machine made its product.
+-- Modules add their own checks in tools/selftest/<module>.lua (see tools/CONTRACT.md).
 
 local lines = {}
 local function check(ok, label, detail)
@@ -10,6 +13,26 @@ end
 
 local function write(file)
   helpers.write_file(file, table.concat(lines, "\n") .. "\n")
+  lines = {}
+end
+
+local INPUT = defines.inventory.crafter_input or defines.inventory.assembling_machine_input
+local OUTPUT = defines.inventory.crafter_output or defines.inventory.assembling_machine_output
+
+-- A module's checks run only when the module is loaded (one of its prototypes exists).
+local MARKERS = {bees = "wax-o-beehive", coast = "wax-o-coconut-palm", workshop = "wax-o-cotton-plant",
+                 logistics = "wax-o-soy-belt", departure = "wax-o-shuttle-silo"}
+local modules = {}
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure"}) do
+  local ok, module = pcall(require, name)
+  if ok and type(module) == "table" then modules[name] = module end
+end
+local function active_modules()
+  local list = {}
+  for name, module in pairs(modules) do
+    if prototypes.entity[MARKERS[name]] then list[name] = module end
+  end
+  return list
 end
 
 local function place_line(surface)
@@ -20,11 +43,63 @@ local function place_line(surface)
       if surface.can_place_entity{name = "wax-o-melter", position = melter_pos, force = "player"}
         and surface.can_place_entity{name = "wax-o-pouring-line", position = line_pos, force = "player"} then
         local melter = surface.create_entity{name = "wax-o-melter", position = melter_pos, force = "player"}
-        local line = surface.create_entity{name = "wax-o-pouring-line", position = line_pos, force = "player",
-                                           direction = defines.direction.north}
+        local line = surface.create_entity{name = "wax-o-pouring-line", position = line_pos, force = "player"}
         return melter, line
       end
     end
+  end
+end
+
+-- A flat, powered test bench far from the landing site.
+local BENCH = {x = 400, y = 0}
+local function bench(surface)
+  surface.request_to_generate_chunks(BENCH, 2)
+  surface.force_generate_chunk_requests()
+  local area = {{BENCH.x - 30, BENCH.y - 20}, {BENCH.x + 30, BENCH.y + 20}}
+  for _, entity in pairs(surface.find_entities_filtered{area = area}) do
+    if entity.valid and entity.type ~= "character" then entity.destroy() end
+  end
+  local tiles = {}
+  for x = area[1][1], area[2][1] - 1 do
+    for y = area[1][2], area[2][2] - 1 do table.insert(tiles, {name = "wax-o-poured-wax", position = {x, y}}) end
+  end
+  surface.set_tiles(tiles)
+  local power = surface.create_entity{name = "electric-energy-interface", position = {BENCH.x, BENCH.y - 10}, force = "player"}
+  power.power_production = 100000000 / 60
+  power.electric_buffer_size = 100000000
+  for _, dx in pairs({-16, 0, 16}) do
+    for _, dy in pairs({-8, 8}) do
+      surface.create_entity{name = "substation", position = {BENCH.x + dx, BENCH.y + dy}, force = "player"}
+    end
+  end
+end
+
+-- One machine per step, fed directly: {machine, recipe, items, fluids, expected item or fluid}
+local CHAIN = {
+  {"wax-o-huller", "wax-o-dehull-soybean", {{"wax-o-soybean", 20}}, {}, {item = "wax-o-dehulled-soybean"}},
+  {"wax-o-screw-press", "wax-o-press-rapeseed", {{"wax-o-rapeseed", 20}}, {}, {fluid = "wax-o-crude-rapeseed-oil"}},
+  {"wax-o-oil-refinery", "wax-o-refine-rapeseed-oil", {{"wax-o-bleaching-earth", 5}},
+   {{"wax-o-crude-rapeseed-oil", 200}, {"water", 200}}, {fluid = "wax-o-rapeseed-oil"}},
+  {"wax-o-winterisation-tank", "wax-o-winterise-sunflower-oil", {}, {{"wax-o-crude-sunflower-oil", 200}},
+   {item = "wax-o-sunflower-wax"}},
+  {"wax-o-electrolyser", "wax-o-electrolysis", {}, {{"water", 200}}, {fluid = "wax-o-hydrogen"}},
+  {"wax-o-hydrogenator", "wax-o-hydrogenate-soy-oil", {{"wax-o-copper-catalyst", 5}},
+   {{"wax-o-soy-oil", 200}, {"wax-o-hydrogen", 200}}, {item = "wax-o-soy-wax"}},
+}
+
+local function build_chain(surface)
+  storage.chain = {}
+  local x = BENCH.x - 24
+  for _, step in pairs(CHAIN) do
+    local machine = surface.create_entity{name = step[1], position = {x, BENCH.y}, force = "player"}
+    if machine then
+      machine.set_recipe(step[2])
+      for _, stack in pairs(step[3]) do machine.get_inventory(INPUT).insert{name = stack[1], count = stack[2]} end
+      for _, fluid in pairs(step[4]) do machine.insert_fluid{name = fluid[1], amount = fluid[2]} end
+    end
+    check(machine ~= nil, "test bench: " .. step[1] .. " placed")
+    table.insert(storage.chain, {entity = machine, step = step})
+    x = x + 8
   end
 end
 
@@ -33,7 +108,8 @@ script.on_init(function()
   check(surface ~= nil, "Wax-O surface exists")
   if not surface then write("wax-o-selftest.txt") return end
   local area = {{-128, -128}, {128, 128}}
-  local wanted = {"wax-o-ozokerite", "iron-ore", "copper-ore", "stone", "wax-o-rushes"}
+  local wanted = {"wax-o-ozokerite", "iron-ore", "copper-ore", "stone", "wax-o-rushes",
+                  "wax-o-soy-plant", "wax-o-rapeseed-plant", "wax-o-sunflower-plant"}
   if script.active_mods["duo-stars"] then
     for _, ore in pairs({"duo-stars-tin-ore", "duo-stars-lead-ore", "duo-stars-quartz"}) do table.insert(wanted, ore) end
   end
@@ -44,15 +120,19 @@ script.on_init(function()
   for _, name in pairs({"coal", "crude-oil"}) do
     check(surface.count_entities_filtered{area = area, name = name} == 0, "no " .. name .. " on Wax-O")
   end
-  for _, name in pairs({"wax-o-marbled-wax", "wax-o-poured-wax", "wax-o-waxy-rock", "water"}) do
+  for _, name in pairs({"wax-o-marbled-wax", "wax-o-poured-wax", "wax-o-waxy-rock", "wax-o-fertile-soil", "water"}) do
     local count = surface.count_tiles_filtered{area = area, name = name}
     check(count > 0, "tile " .. name, tostring(count))
   end
   local spawn = game.forces.player.get_spawn_position(surface)
   check(spawn ~= nil, "player spawn on Wax-O", serpent.line(spawn))
+  local force = game.forces.player
   for _, recipe in pairs({"wax-o-melter", "wax-o-pouring-line", "wax-o-rush-wick", "wax-o-melt-ozokerite",
                           "wax-o-ozokerite-candle", "wax-o-rush-pole"}) do
-    check(game.forces.player.recipes[recipe].enabled, "recipe available from the start: " .. recipe)
+    check(force.recipes[recipe].enabled, "recipe available from the start: " .. recipe)
+  end
+  for _, tech in pairs({"wax-o-fields", "wax-o-oil-refining", "wax-o-hydrogenation"}) do
+    check(force.technologies[tech] ~= nil, "technology " .. tech)
   end
 
   local melter, line = place_line(surface)
@@ -62,11 +142,23 @@ script.on_init(function()
     line.set_recipe("wax-o-ozokerite-candle")
     melter.get_fuel_inventory().insert{name = "wax-o-ozokerite", count = 10}
     line.get_fuel_inventory().insert{name = "wax-o-rush", count = 10}
-    melter.get_inventory((defines.inventory.crafter_input or defines.inventory.assembling_machine_input)).insert{name = "wax-o-ozokerite", count = 20}
-    line.get_inventory((defines.inventory.crafter_input or defines.inventory.assembling_machine_input)).insert{name = "wax-o-rush-wick", count = 5}
+    melter.get_inventory(INPUT).insert{name = "wax-o-ozokerite", count = 20}
+    line.get_inventory(INPUT).insert{name = "wax-o-rush-wick", count = 5}
     storage.line = line
-    storage.start = game.tick
   end
+  -- the bench needs every Wax-O recipe: research them all
+  for name, tech in pairs(force.technologies) do
+    if string.find(name, "^wax%-o%-") then tech.researched = true end
+  end
+  bench(surface)
+  build_chain(surface)
+  for name, module in pairs(active_modules()) do
+    if module.on_init then
+      local ok, err = pcall(module.on_init, check, surface, BENCH)
+      check(ok, "module self-test " .. name .. " ran", ok and nil or tostring(err))
+    end
+  end
+  storage.start = game.tick
   write("wax-o-selftest.txt")
 end)
 
@@ -80,6 +172,7 @@ local function screenshots()
     {"wax-o-day.png", at, 1, 0.0},
     {"wax-o-night.png", at, 1, 0.5},
     {"wax-o-wide.png", {x = 0, y = 0}, 0.35, 0.0},
+    {"wax-o-bench.png", {x = BENCH.x, y = BENCH.y}, 0.6, 0.0},
   }
   for _, shot in pairs(shots) do
     game.take_screenshot{surface = surface, position = shot[2], resolution = {1920, 1080}, zoom = shot[3],
@@ -92,10 +185,25 @@ script.on_event(defines.events.on_tick, function()
     storage.shot = true
     screenshots()
   end
+  for name, module in pairs(active_modules()) do
+    if module.on_tick and storage.start and not storage.done then pcall(module.on_tick, check, game.tick - storage.start) end
+  end
   if not storage.start or storage.done or game.tick < storage.start + 580 then return end
   storage.done = true
   local line = storage.line
-  local candles = line and line.valid and line.get_inventory((defines.inventory.crafter_output or defines.inventory.assembling_machine_output)).get_item_count("wax-o-ozokerite-candle") or 0
+  local candles = line and line.valid and line.get_inventory(OUTPUT).get_item_count("wax-o-ozokerite-candle") or 0
   check(candles > 0, "the pouring line poured candles in 10 s", tostring(candles))
+  for _, entry in pairs(storage.chain or {}) do
+    local machine, want = entry.entity, entry.step[5]
+    local got = 0
+    if machine and machine.valid then
+      got = want.item and machine.get_inventory(OUTPUT).get_item_count(want.item) or machine.get_fluid_count(want.fluid)
+    end
+    local status = "?"
+    if machine and machine.valid then
+      for key, value in pairs(defines.entity_status) do if value == machine.status then status = key end end
+    end
+    check(got > 0, entry.step[1] .. " made " .. (want.item or want.fluid), string.format("%g (%s)", got, status))
+  end
   write("wax-o-selftest-runtime.txt")
 end)

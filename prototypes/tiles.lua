@@ -25,10 +25,23 @@ local function wax_tile(name, order, map_color, probability)
 end
 
 data:extend({
+  -- Plains: large patches of fertile land, one close to the landing site.
+  {
+    type = "noise-expression",
+    name = "wax_o_plains",
+    expression = "max(multioctave_noise{x = x, y = y, persistence = 0.6, seed0 = map_seed, seed1 = 7701, octaves = 3,\z
+                                         input_scale = 1/90} + 0.1,\z
+                      0.5 - abs(distance - 50) / 30)",
+  },
+})
+
+data:extend({
   -- swirled pastel wax, most of the land
   wax_tile("wax-o-marbled-wax", "a", {196, 164, 150}, "0.45 + noise_layer_noise(71) * 0.6"),
   -- smooth cream wax, freshly poured
   wax_tile("wax-o-poured-wax", "b", {214, 190, 156}, "0.25 + noise_layer_noise(72) * 0.7"),
   -- darker ozokerite-stained ground
   wax_tile("wax-o-waxy-rock", "c", {140, 104, 72}, "-0.1 + noise_layer_noise(73) * 0.9"),
+  -- the plains: dark loam where crops grow (and wild soy, rapeseed and sunflowers)
+  wax_tile("wax-o-fertile-soil", "d", {92, 74, 52}, "wax_o_plains * 2 - 0.4"),
 })

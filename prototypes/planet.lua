@@ -44,6 +44,7 @@ map.autoplace_settings = {
     ["wax-o-marbled-wax"] = {},
     ["wax-o-poured-wax"] = {},
     ["wax-o-waxy-rock"] = {},
+    ["wax-o-fertile-soil"] = {},
     ["water"] = {},
     ["deepwater"] = {},
   }},
@@ -54,8 +55,12 @@ map.autoplace_settings = {
     ["stone"] = {},
     ["wax-o-ozokerite"] = {},
     ["wax-o-rushes"] = {},
+    ["wax-o-soy-plant"] = {},
+    ["wax-o-rapeseed-plant"] = {},
+    ["wax-o-sunflower-plant"] = {},
   }},
 }
+map.autoplace_controls["wax-o-wild-crops"] = {}
 
 -- With Duo Stars, its early recipes need tin (circuits, bronze), lead and
 -- quartz (glass): Wax-O has them too.
