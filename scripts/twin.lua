@@ -24,7 +24,10 @@ local LINK_ID = 1
 local PERIOD = 10                     -- ticks between two power transfers
 local EFFICIENCY = 0.8                -- 20 % lost on the way
 local FIRST_CONTACT = "wax-o-twin-first-contact"
-local CAPS = {1e6, 3e6, 8e6, 20e6}    -- W: first contact, then Relay link 1, 2, 3
+-- W carried by the Relay: a thin line from the start (enough for Waxo's first
+-- fields), then first contact, then Relay link 1, 2, 3
+local START_CAP = 400e3
+local CAPS = {1e6, 3e6, 8e6, 20e6}
 
 local CHOICE = "wax-o-twin-choice"
 local SWITCH = "wax_o_twin_switch"
@@ -189,7 +192,7 @@ end
 --- Power the Relay can carry now (W). Without the exchange module (no first
 --- contact research) the base power is there from the start.
 local function power_cap(force)
-  if force.technologies[FIRST_CONTACT] and not researched(force, FIRST_CONTACT) then return 0 end
+  if force.technologies[FIRST_CONTACT] and not researched(force, FIRST_CONTACT) then return START_CAP end
   local level = 0
   for i = 1, 3 do
     if researched(force, "wax-o-twin-relay-link-" .. i) then level = i else break end

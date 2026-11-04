@@ -362,7 +362,7 @@ local function with_parts(recipe_name, parts)
   end
   local fallback = table.deepcopy(original)
   fallback.name = recipe_name .. "-local"
-  for _, stack in pairs(fallback.ingredients or {}) do stack.amount = stack.amount * 4 end
+  for _, stack in pairs(fallback.ingredients or {}) do stack.amount = stack.amount * require("prototypes.twin_balance").waxo_fallback end
   fallback.energy_required = (original.energy_required or 0.5) * 2
   local product = original.main_product or (original.results and original.results[1] and original.results[1].name)
   fallback.localised_name = {"wax-o-exchange.local-build", {"?", {"entity-name." .. product}, {"item-name." .. product}}}
@@ -537,9 +537,9 @@ milestone{
   recipes = noble.exchange,
 }
 
--- Wax-O's first electric machines (fields, huller, agricultural tower) come
--- once the Relay carries power.
-add_prerequisite("wax-o-fields", "wax-o-twin-first-contact")
+-- Waxo's fields open early: their electric machines (huller, agricultural
+-- tower) run on the Relay's thin starting line (400 kW from Magneta), which
+-- first contact widens.
 
 ---------------------------------------------------------------- 6. the great departure
 

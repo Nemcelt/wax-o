@@ -441,16 +441,20 @@ end
 local RED, COMPASS = "automation-science-pack", "magneta-compass-pack"
 
 --- A lab technology with red + compass packs; icon from an item until it has its own picture.
+local BALANCE = require("prototypes.twin_balance")
+
 local function tech(name, icon, prerequisites, recipes, count, time, packs)
   local ingredients = {}
   for _, p in pairs(packs or {RED, COMPASS}) do table.insert(ingredients, {p, 1}) end
   data:extend({{
     type = "technology",
     name = name,
-    icons = {{icon = lib.icon(icon), icon_size = 64}},
+    icon = lib.G .. "technology/" .. name .. ".png",
+    icon_size = 256,
     prerequisites = prerequisites,
     effects = unlocks(recipes),
-    unit = {count = count, time = time, ingredients = ingredients},
+    -- Magneta carries more of the difficulty (prototypes/twin_balance.lua)
+    unit = {count = math.ceil(count * BALANCE.magneta_research), time = time, ingredients = ingredients},
     order = "a[magneta]-z-" .. name,
   }})
 end

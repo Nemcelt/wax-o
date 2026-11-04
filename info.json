@@ -1,9 +1,9 @@
 {
   "name": "wax-o",
   "version": "0.2.0",
-  "title": "Wax-O",
+  "title": "Waxo & Magneta",
   "author": "Nemcelt",
-  "description": "A candle-making starting planet for Duo Stars: grow, press and pour your way from fossil wax to a working candle workshop, before you ever see Nauvis, and come back after Lumen for lost-wax casting. Requires Duo Stars.",
+  "description": "Two twin starting planets for Duo Stars, made to be played together: Waxo, the candle planet of fire and wax, and Magneta, the magnetic planet of aurora and current. Waxo makes no electricity, Magneta has no fuel, organics or wax: each player starts on one, and they trade parts and power through the Duo Relay until they leave together for Nauvis. Requires Duo Stars.",
   "factorio_version": "2.1",
   "dependencies": [
     "base >= 2.1.0",

@@ -1,18 +1,18 @@
-# Wax-O
+# Waxo & Magneta
 
-La planète de la bougie : une planète de départ pour Factorio 2.1 + Space Age, entièrement tournée vers la fabrication de bougies. On y atterrit, on coule ses premières bougies, on cultive, on élève des abeilles, et on la quitte pour Nauvis quand la paraffine manque.
+Deux planètes de départ jumelles pour Factorio 2.1 + Space Age et Duo Stars, à jouer à deux. **Waxo**, la planète de la bougie : on y coule ses premières bougies, on cultive, on élève des abeilles. **Magneta**, la planète du courant : aurore permanente, lacs de ferrofluide, aimants et bobinages. Waxo ne fabrique aucune électricité, Magneta n'a ni combustible ni cire : chaque joueur commence sur l'une, et les deux échangent pièces et courant par le Relais du duo jusqu'au départ commun vers Nauvis.
 
-*A candle-making starting planet for Factorio 2.1 + Space Age, and the first planet add-on of Duo Stars (required). See CLAUDE.md and ..\duo-stars\docs\ADDONS.md.*
+*Two twin starting planets for Duo Stars (required), played together. Internal names keep the `wax-o-` prefix and the mod name `wax-o`. See CLAUDE.md, docs/MAGNETA.md and ..\duo-stars\docs\ADDONS.md.*
 
-Cahier des charges : Wax-O – Cahier des charges.
+Cahiers des charges : Waxo, Waxo & Magneta ; conception de Magneta : `docs/MAGNETA.md`.
 
 ## État : jalon 1, squelette jouable
 
 | Domaine | Contenu |
 | --- | --- |
-| Départ | La partie commence sur Wax-O, pas sur Nauvis (pas d'épave ni d'intro). |
+| Départ | La partie commence sur Waxo, pas sur Nauvis (pas d'épave ni d'intro). |
 | Planète | Entre Nauvis et Fulgora. Sols de cire marbrée, de cire coulée et de roche cireuse, lacs. Fer, cuivre, pierre, ozokérite ; ni charbon ni pétrole. Joncs sur les rives. |
-| Avec Duo Stars | Étain, plomb et quartz sur Wax-O, nécessaires aux recettes de Duo Stars. |
+| Avec Duo Stars | Étain, plomb et quartz sur Waxo, nécessaires aux recettes de Duo Stars. |
 | Ozokérite | Cire minérale fossile : se mine, brûle (3 MJ), se fond. |
 | Joncs | Se récoltent à la main ; donnent les mèches de jonc et remplacent le bois des petits poteaux. |
 | Fondoir | 3×3, à combustible. Ozokérite → ozokérite fondue à 75 °C. |
@@ -25,7 +25,7 @@ Les deux machines ont leur flamme qui s'allume et éclaire la nuit quand elles t
 | Dossier | Rôle |
 | --- | --- |
 | `data.lua`, `prototypes/` | Prototypes ; `prototypes/sprites.lua` est généré |
-| `control.lua` | Départ sur Wax-O |
+| `control.lua` | Départ sur Waxo |
 | `graphics/` | Généré par `tools/make_graphics.py` |
 | `locale/fr`, `locale/en` | Textes |
 | `tools/` | Rendus, tests ; non publiés |
@@ -47,4 +47,4 @@ Fermer Factorio avant les tests.
 New-Item -ItemType Junction -Path "$env:APPDATA\Factorio\mods\wax-o" -Target "$env:USERPROFILE\Documents\Projets\wax-o"
 ```
 
-Puis activer « Wax-O » dans le menu Mods et lancer une nouvelle partie.
+Puis activer « Waxo » dans le menu Mods et lancer une nouvelle partie.
