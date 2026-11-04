@@ -5,7 +5,7 @@ Décidé le 4 novembre 2026. Page de présentation : (private link). Ce document
 ## Le principe
 
 - Un seul mod (le dépôt `wax-o`, nom interne `wax-o` pour l'instant), **deux planètes de départ** : Waxo (la cirière) et Magneta (le développeur).
-- Au début de la partie, le premier joueur choisit sa planète ; le dernier à choisir part forcément sur l'autre. Seul, on joue les deux en basculant (bouton « Basculer »).
+- Au début de la partie, le premier joueur choisit sa planète ; le dernier à choisir part forcément sur l'autre. Le mod est fait pour au moins deux joueurs. **Mode solo** (réglage de la carte « Mode solo », modifiable en cours de partie) : le Relais devient un téléporteur ; on ouvre le Relais et on « traverse » vers celui de l'autre planète. On réapparaît sur la dernière planète traversée. La commande `/twin-switch` reste pour les administrateurs.
 - **Un seul arbre de recherche** (même force).
 - **Les deux planètes ne peuvent pas vivre l'une sans l'autre** : Waxo, c'est le feu et la flamme, elle ne produit **aucune électricité** ; Magneta, c'est le courant, elle n'a **ni combustible, ni matière organique, ni cire**. Chacune fabrique la moitié de ce dont l'autre a besoin. Pas tout : chaque planète garde une vraie économie à elle.
 - **Personne n'est bloqué net** : pendant l'acte I, chaque objet importé a un **substitut local** 3 à 5 fois plus cher ou plus lent (mica au lieu du papier paraffiné, fours à combustible au lieu des machines électriques). Les seuls verrous durs sont les **jalons du duo** (voir plus bas) et le départ.
@@ -67,6 +67,9 @@ Des **rampants de limaille** : de la limaille de fer animée qui s'assemble le l
 | Aimant de ferrite (`magneta-ferrite-magnet`) | Agitateurs magnétiques, séparateurs | — |
 | Thermostat (`magneta-thermostat`) | Coulée à température précise (60-85 °C) | Coulée à l'œil, plus de rebuts |
 | Bobine (`magneta-coil`) | Fondoir à induction | Fondoir à combustible |
+| Moteur électrique | Carrousel de trempage (les cadres de mèches tournent dans la cire) | Version locale ×4 |
+| Thermostat | Étuve de cure (une cure se fait à température stable) | Version locale ×4 |
+| Aimant de ferrite | Recycleur : l'aimant retire les pieds de mèche en acier des chutes | Version locale ×4 |
 | Boussole (`magneta-compass`) | Guidage de la navette (`wax-o-shuttle-guidance`) | Aucun (rendez-vous) |
 
 ## Synchroniser sans bloquer
@@ -80,12 +83,12 @@ Des **rampants de limaille** : de la limaille de fer animée qui s'assemble le l
 
 ## Difficulté asymétrique
 
-Décidé le 4 novembre 2026. Les deux planètes avancent à peu près au même rythme, mais **Magneta porte plus de difficulté** : elle est jouée par le joueur le plus expérimenté (plus de 1000 h de Factorio), Waxo par la joueuse qui en a environ 200. Les réglages sont dans `prototypes/twin_balance.lua`.
+Décidé le 4 novembre 2026. Les deux planètes avancent à peu près au même rythme. Magneta est jouée par le joueur le plus expérimenté (plus de 1000 h de Factorio), Waxo par la joueuse qui en a environ 200 : il sera sans doute en avance. **Les coûts des recettes et des recherches sont les mêmes des deux côtés.** La difficulté en plus de Magneta est dans l'échange :
 
+- **Magneta envoie plus qu'elle ne reçoit.** Waxo envoie 5 sortes d'objets (fil de coton, papier paraffiné, cartouches, graisse, carburant de navette) ; Magneta en envoie 7 (moteurs, aimants, thermostats, bobines, condensateurs, boussoles) en plus du courant, et pour plus de bâtiments de Waxo.
 - **Magneta nourrit deux bases** : tout le courant de Waxo vient de ses bobines de champ, avec 20 % de pertes, et la production baisse le jour (orages plus faibles). Il faut prévoir des accumulateurs.
-- **Recherches de Magneta** : 1,5 fois plus de packs (`magneta_research`).
-- **Replis de Waxo plus doux** : ses versions locales des pièces de Magneta coûtent 3 fois plus cher (`waxo_fallback`), au lieu de 4.
 - **Ligne de courant dès le départ** : le Relais porte 400 kW avant le premier jalon, assez pour les premiers champs de Waxo (ouverts sans attendre le jalon), puis 1, 3, 8 et 20 MW.
+- **Le pack rouge attend la première coulée de Waxo** (10 bougies). Magneta a de quoi faire en attendant : ses quatre premières recherches à déclencheur (pierre d'aimant, bobine de champ, fonte de la magnétite, bobinage) et la mise en place du courant pour les deux planètes.
 - À venir : les ennemis de Magneta (rampants de limaille) seront plus durs que les frelons et papillons de Waxo.
 
 ## Noms partagés (contrat)
@@ -144,7 +147,7 @@ Quand la recette de Magneta existe, la recette noble en est une copie modifiée 
 | Thermostat ×2 | **Ligne de coulée au thermostat** `wax-o-precision-pouring-line` (électrique, vitesse 1,5) : les bougies fines (parfumées, crépitante) en `-precise` sans second choix | La ligne de coulée à combustible (10 % de second choix) |
 | Boussole ×1 | Système de guidage de la navette | Aucun (rendez-vous) |
 
-Repli local : mêmes ingrédients que la recette d'origine ×3 (`waxo_fallback` dans `prototypes/twin_balance.lua`), temps ×2, débloqué par la même recherche. Les deux machines électriques remplacent les anciennes par amélioration (`next_upgrade`).
+Repli local : mêmes ingrédients que la recette d'origine ×4 (`waxo_fallback` dans `prototypes/twin_balance.lua`), temps ×2, débloqué par la même recherche. Les deux machines électriques remplacent les anciennes par amélioration (`next_upgrade`).
 
 ### Jalons du duo (rouge + pack bougie + pack boussole)
 | Recherche | Coût | Prérequis | Débloque |

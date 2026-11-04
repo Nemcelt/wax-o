@@ -13,6 +13,8 @@ local function near(entity, surface)
 end
 
 T.on_init = function(check)
+  local solo = settings.global["wax-o-solo-mode"]
+  check(solo ~= nil and solo.value == false, "solo mode is a map setting, off by default")
   for _, name in pairs({"wax-o-twin-relay", "wax-o-twin-relay-wax-o", "wax-o-twin-relay-magneta",
                         "wax-o-twin-relay-power-in", "wax-o-twin-relay-power-out"}) do
     check(prototypes.entity[name] ~= nil, "twin prototype: " .. name)

@@ -5,7 +5,9 @@
 --    other one, alternating. Each player respawns on their own planet until
 --    they leave it by shuttle (scripts/departure.lua sets `left`).
 --  * starter kits per planet, given the first time a player lands there.
---  * solo or admin: "Switch planet" button and /twin-switch command.
+--  * solo mode (map setting "wax-o-solo-mode"): the Relay is also a
+--    teleporter, its panel has a "Cross to ..." button. Admins (and solo
+--    games) also have the /twin-switch command.
 --  * the Duo Relay on each planet (one shared linked inventory) and the power
 --    it carries from Magneta to Wax-O, 20 % loss, capped by research.
 -- State: storage.twin. storage.left_wax_o is still set by departure.
@@ -32,6 +34,9 @@ local CAPS = {1e6, 3e6, 8e6, 20e6}
 local CHOICE = "wax-o-twin-choice"
 local SWITCH = "wax_o_twin_switch"
 local PANEL = "wax-o-twin-relay-panel"
+local CROSS = "wax_o_twin_cross"
+local SOLO_SETTING = "wax-o-solo-mode"
+local CROSS_REACH = 12                -- tiles from the Relay to cross
 
 -- Starter kits, added once per player and planet. Wax-O's melter, pouring line
 -- and wicks are not in it: they are discovered by doing (prototypes/progression.lua).
@@ -68,6 +73,12 @@ end
 --- True when both planets exist (Magneta's prototypes are loaded).
 local function twins()
   return game.planets["wax-o"] ~= nil and game.planets["magneta"] ~= nil
+end
+
+--- Solo mode: one player plays both planets, crossing through the Relay.
+local function solo()
+  local setting = settings.global[SOLO_SETTING]
+  return setting ~= nil and setting.value == true
 end
 
 local function planet_name(planet)
@@ -259,6 +270,13 @@ local function open_panel(player, relay)
   local line = frame.add{type = "label", name = "power", caption = power_caption(planet)}
   line.style.single_line = false
   line.style.font = "default-semibold"
+  if solo() and OTHER[planet] then
+    local button = frame.add{type = "button", name = CROSS, style = "confirm_button",
+                             caption = {"wax-o-twin.cross-button", planet_name(OTHER[planet])},
+                             tooltip = {"wax-o-twin.cross-tooltip"}}
+    button.style.horizontally_stretchable = true
+    button.style.top_margin = 8
+  end
   state().viewers[player.index] = planet
 end
 
@@ -332,12 +350,13 @@ end
 -- ---------------------------------------------------------------- switch button
 
 local function can_switch(player)
-  return #game.players <= 1 or player.admin
+  return solo() or player.admin
 end
 
+-- The old top "Switch" button is gone (the Relay is the teleporter in solo
+-- mode); this only removes it from older saves.
 local function update_switch_button(player)
-  local rec = state().players[player.index]
-  local wanted = twins() and can_switch(player) and rec ~= nil and rec.state == "landed"
+  local wanted = false
   local button = player.gui.top[SWITCH]
   if wanted and not button then
     player.gui.top.add{type = "button", name = SWITCH, caption = {"wax-o-twin.switch-button"},
@@ -486,6 +505,37 @@ local function switch(player)
   player.print({"wax-o-twin.switched", planet_name(target)})
 end
 
+--- Solo mode: through the Relay to the other planet's Relay.
+local function cross(player)
+  if not (twins() and solo()) then player.print({"wax-o-twin.cross-solo-only"}) return end
+  local rec = record(player.index)
+  if rec.state ~= "landed" or not player.character then return end
+  local here = player.physical_surface.name
+  local target = OTHER[here]
+  if not target then return end
+  local relays = state().relays
+  local from, to = relays[here] and relays[here].container, ensure_relay(target)
+  to = to and to.container
+  if not (from and from.valid and to and to.valid) then return end
+  local p, q = player.physical_position, from.position
+  if (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 > CROSS_REACH ^ 2 then player.print({"wax-o-twin.cross-too-far"}) return end
+  local surface = to.surface
+  local arrival = surface.find_non_colliding_position("character", {to.position.x, to.position.y + 4}, 16, 0.5)
+                  or landing(surface, player.force)
+  player.opened = nil
+  if player.vehicle then player.driving = false end
+  rendering.draw_light{sprite = "utility/light_medium", scale = 3, intensity = 1, color = {0.62, 0.22, 1},
+                       target = q, surface = from.surface, time_to_live = 60}
+  player.teleport(arrival, surface)
+  rendering.draw_light{sprite = "utility/light_medium", scale = 3, intensity = 1,
+                       color = target == "magneta" and {0.62, 0.22, 1} or {1, 0.6, 0.25},
+                       target = to.position, surface = surface, time_to_live = 90}
+  player.play_sound{path = "utility/research_completed", volume_modifier = 0.5}
+  if not rec.left then rec.home = target end
+  give_kit(player, target)
+  player.print({"wax-o-twin.crossed", planet_name(target)})
+end
+
 -- ---------------------------------------------------------------- setup
 
 local function setup_world()
@@ -565,6 +615,8 @@ M.events = {
     local player = game.get_player(event.player_index)
     if element.name == SWITCH then
       switch(player)
+    elseif element.name == CROSS then
+      cross(player)
     elseif element.tags and element.tags.wax_o_twin_choose then
       choose(player, element.tags.wax_o_twin_choose)
     end
@@ -578,6 +630,11 @@ M.events = {
   [defines.events.on_gui_closed] = function(event)
     if event.entity and event.entity.valid and event.entity.name == RELAY then
       close_panel(game.get_player(event.player_index))
+    end
+  end,
+  [defines.events.on_runtime_mod_setting_changed] = function(event)
+    if event.setting == SOLO_SETTING then
+      game.print({solo() and "wax-o-twin.solo-on" or "wax-o-twin.solo-off"})
     end
   end,
   [defines.events.on_research_finished] = function(event)

@@ -379,6 +379,14 @@ with_parts("wax-o-honey-house", {item("magneta-electric-motor", 2)})
 with_parts("wax-o-huller", {item("magneta-ferrite-magnet", 2)})
 -- the blending kettle stirs fragrance into the wax with a magnetic stirrer
 with_parts("wax-o-blending-kettle", {item("magneta-ferrite-magnet", 2)})
+-- Magneta sends Waxo more kinds of parts than it receives: that is where the
+-- more experienced player's extra work lies (docs/MAGNETA.md).
+-- the dipping carousel turns its frames of wicks through the wax on a motor
+with_parts("wax-o-dipping-carousel", {item("magneta-electric-motor", 1)})
+-- candles cure best at a steady temperature: the curing cabinet keeps it with a thermostat
+with_parts("wax-o-curing-cabinet", {item("magneta-thermostat", 1)})
+-- a magnet pulls the steel wick tabs out of the scraps before the wax is melted again
+with_parts("wax-o-candle-recycler", {item("magneta-ferrite-magnet", 1)})
 
 -- Electric pumps run on electric motors, not on combustion engines.
 do
