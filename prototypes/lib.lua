@@ -4,7 +4,8 @@
 local sprites = {}
 for _, file in pairs({"sprites", "sprites_bees", "sprites_coast", "sprites_workshop", "sprites_logistics", "sprites_departure",
                           "sprites_magneta_world", "sprites_magneta_buildings", "sprites_twin",
-                          "sprites_magneta_enemies", "sprites_magneta_logistics", "sprites_twin_machines"}) do
+                          "sprites_magneta_enemies", "sprites_magneta_logistics", "sprites_twin_machines",
+                          "sprites_lostwax", "sprites_magneta_field"}) do
   local ok, part = pcall(require, "prototypes." .. file)
   if ok and type(part) == "table" then
     for key, value in pairs(part) do sprites[key] = value end

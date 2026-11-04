@@ -94,6 +94,37 @@ Décidé le 4 novembre 2026. Les deux planètes avancent à peu près au même r
 - **Le pack rouge attend la première coulée de Waxo** (10 bougies). Magneta a de quoi faire en attendant : ses quatre premières recherches à déclencheur (pierre d'aimant, bobine de champ, fonte de la magnétite, bobinage) et la mise en place du courant pour les deux planètes.
 - À venir : les ennemis de Magneta (rampants de limaille) seront plus durs que les frelons et papillons de Waxo.
 
+## Acte III et clés de Duo Stars
+
+Décidé le 4 novembre 2026. Après Lumen, chacun peut revenir sur sa planète (ou visiter celle de l'autre) par plateforme. Chaque planète y monte son industrie de pointe, avec un nouveau pack, une recherche verrou qui ouvre les planètes intérieures, et une **clé** qui entre dans les bâtiments de niveau 5 de Duo Stars. **Chaque bâtiment de niveau 5 est fait d'un châssis et d'une carte de commande : le châssis demande la clé de Waxo, la carte celle de Magneta.** Les deux planètes restent liées : chacune a besoin d'un produit de l'autre (avec un substitut local plus cher, comme à l'acte I).
+
+### Waxo : la cire perdue (module `lostwax`)
+- Le pétrole arrive de Nauvis en barils. **Colonne sous vide** (`wax-o-vacuum-column`, 4×4) : pétrole → gatsch (`wax-o-slack-wax`). **Déshuileuse** (`wax-o-dewaxer`, 3×3) : gatsch → paraffine (`wax-o-paraffin`), microcristalline (`wax-o-microcrystalline-wax`), vaseline (`wax-o-petrolatum`).
+- **Cire de fonderie** (`wax-o-foundry-wax`) : paraffine + microcristalline + carnauba + cire d'abeille (le vrai mélange des fonderies).
+- **Fonderie à la cire perdue** (`wax-o-lost-wax-foundry`, 5×5) : modèle injecté (`wax-o-wax-pattern`) → grappe (`wax-o-wax-tree`) → carapace céramique (`wax-o-ceramic-shell`) → décirage (une partie de la cire revient) → coulée du titane → **pièce coulée en titane** (`wax-o-titanium-casting`), la clé.
+- **Pack Cirière** (`wax-o-chandler-pack`) : une bougie sculptée (`wax-o-sculpted-candle`) en paraffine et cire d'abeille.
+- Recherches : `wax-o-paraffin-refining`, `wax-o-foundry-wax`, `wax-o-chandler-science`, `wax-o-investment-casting` ; le verrou `wax-o-lost-wax-casting` se fait avec le pack Cirière.
+
+### Magneta : la maîtrise du champ (module `magneta_field`)
+- **Four de frittage** (`magneta-sintering-furnace`, 4×4) : poudre NdFeB (`magneta-ndfeb-powder`) pressée sous champ pour aligner les grains, puis frittée sous vide → aimant fritté (`magneta-sintered-magnet`), le vrai procédé des aimants au néodyme.
+- **Creuset froid à lévitation** (`magneta-levitation-melter`, 5×5) : le champ fait flotter et fond le titane de Lumen sans qu'il touche de creuset, donc sans le salir (procédé réel pour les métaux réactifs) → titane pur (`magneta-pure-titanium`).
+- **Inductance de précision** (`magneta-precision-inductor`) : noyau fritté, bobinage, imprégnation, la clé.
+- **Pack Lévitation** (`magneta-levitation-pack`) : une toupie qui lévite au-dessus d'un socle aimanté (`magneta-levitron`).
+- Recherches : `magneta-sintering`, `magneta-levitation-melting`, `magneta-levitation-science`, `magneta-precision-inductors` ; le verrou `magneta-field-mastery` se fait avec le pack Lévitation.
+
+### Ce que chacune donne à l'autre à l'acte III
+| Échange | Pourquoi c'est vrai | Substitut |
+| --- | --- | --- |
+| Titane pur de Magneta → fonderie de Waxo | Le titane se coule fondu sous vide, sans creuset qui le pollue | Titane de Lumen directement, plus de rebuts (×4) |
+| Microcristalline de Waxo → inductances de Magneta | Les bobinages s'imprègnent de cire microcristalline | Vernis au mica, plus lent (×4) |
+
+### Clés (déclarées à Duo Stars)
+- Waxo : `wax-o-titanium-casting` ×2 dans `duo-stars-frame-5`.
+- Magneta : `magneta-precision-inductor` ×2 dans `duo-stars-board-5`.
+
+### Navette de Magneta
+Le silo de départ a son habillage Magneta (`magneta-shuttle-silo`) : même rôle que celui de Waxo, mais en cuivre et basalte.
+
 ## Noms partagés (contrat)
 
 Préfixe `magneta-` pour Magneta, `wax-o-` pour Waxo, `wax-o-twin-` pour le lien entre les deux.

@@ -41,7 +41,7 @@ function Link([string]$Name, [string]$Target) {
   }
   if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $Target | Out-Null }
 }
-$allModules = "bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "twin", "exchange"
+$allModules = "bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "lostwax", "magneta_field", "twin", "exchange"
 $Modules = @($Modules | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 if ($Modules.Count -eq 0) { $Modules = $null }
 if ($CoreOnly -or $Modules) {

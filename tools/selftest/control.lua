@@ -23,9 +23,10 @@ local OUTPUT = defines.inventory.crafter_output or defines.inventory.assembling_
 local MARKERS = {bees = "wax-o-beehive", coast = "wax-o-coconut-palm", workshop = "wax-o-cotton-plant",
                  logistics = "wax-o-ceresin-belt-splitter", departure = "wax-o-shuttle-silo",
                  magneta = "magneta-field-coil", twin = "wax-o-twin-relay-wax-o", exchange = "wax-o-induction-melter",
-                 magneta_enemies = "magneta-filing-crawler", magneta_logistics = "magneta-coil-pylon"}
+                 magneta_enemies = "magneta-filing-crawler", magneta_logistics = "magneta-coil-pylon",
+                 lostwax = "wax-o-lost-wax-foundry", magneta_field = "magneta-levitation-melter"}
 local modules = {}
-for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "twin", "exchange"}) do
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "lostwax", "magneta_field", "twin", "exchange"}) do
   local ok, module = pcall(require, name)
   if ok and type(module) == "table" then modules[name] = module end
 end
