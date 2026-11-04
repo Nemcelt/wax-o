@@ -17,7 +17,7 @@ SKIP_TYPES = {"corpse", "explosion", "optimized-particle", "particle", "trivial-
               "sticker", "projectile", "stream", "fire", "item-subgroup", "recipe-category", "noise-expression",
               "noise-function", "autoplace-control-dummy", "surface-property", "resource-category",
               "fuel-category", "ammo-category", "item-group-dummy", "space-connection", "custom-input",
-              "sprite", "font", "gui-style", "mod-data", "virtual-signal", "delayed-active-trigger",
+              "sprite", "font", "tips-and-tricks-item-category", "gui-style", "mod-data", "virtual-signal", "delayed-active-trigger",
               "rail-remnants", "highlight-box", "arrow", "deconstructible-tile-proxy", "item-request-proxy"}
 
 
@@ -45,6 +45,8 @@ def section_of(kind, proto):
         return "tile-name"
     if kind == "autoplace-control":
         return "autoplace-control-names"
+    if kind == "tips-and-tricks-item":
+        return "tips-and-tricks-item-name"
     if kind == "item-group":
         return "item-group-name"
     if kind in ("planet", "space-location"):

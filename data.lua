@@ -16,6 +16,10 @@ for _, module in pairs({"bees", "coast", "workshop", "logistics", "departure"}) 
   if not ok and not string.find(tostring(err), "not found", 1, true) then error(err) end
 end
 
+-- The first steps: trigger technologies over the starting recipes of the core and modules.
+require("prototypes.progression")
+require("prototypes.tips")
+
 -- Modules swap ingredients when another module or Duo Stars is missing (glass
 -- becomes iron...): merge the duplicates this can create.
 for name, recipe in pairs(data.raw.recipe) do

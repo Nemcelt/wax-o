@@ -31,7 +31,8 @@ def merge(lang, file, additions):
         if section not in sections:
             sections[section] = {}
             order.append(section)
-        sections[section].update(entries)
+        # Factorio reads a written-out backslash-n; a real line break would end the value
+        sections[section].update({k: v.replace(chr(10), chr(92) + "n") for k, v in entries.items()})
     out = []
     for section in order:
         out.append(f"[{section}]")

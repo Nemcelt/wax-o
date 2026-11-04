@@ -28,15 +28,11 @@ local function move_to_wax_o(player)
   player.teleport(landing_position(surface), surface)
 end
 
--- A small starter kit for Wax-O, added to what freeplay gives each new player:
--- enough to set up the first melter and pouring line gently.
+-- A small starter kit for Wax-O, added to what freeplay gives each new player.
+-- The melter, the pouring line and the wicks are not in it: they are
+-- discovered by doing (prototypes/progression.lua).
 local STARTER_KIT = {
   ["wax-o-ceresin-belt"] = 10,
-  ["wax-o-melter"] = 1,
-  ["wax-o-pouring-line"] = 1,
-  ["wax-o-wax-pipe"] = 5,
-  ["wax-o-ozokerite"] = 20,
-  ["wax-o-rush-wick"] = 10,
   ["burner-mining-drill"] = 1,
   ["stone-furnace"] = 1,
   ["burner-inserter"] = 4,

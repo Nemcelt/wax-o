@@ -127,10 +127,25 @@ script.on_init(function()
   local spawn = game.forces.player.get_spawn_position(surface)
   check(spawn ~= nil, "player spawn on Wax-O", serpent.line(spawn))
   local force = game.forces.player
-  for _, recipe in pairs({"wax-o-melter", "wax-o-pouring-line", "wax-o-rush-wick", "wax-o-melt-ozokerite",
-                          "wax-o-ozokerite-candle", "wax-o-rush-pole"}) do
-    check(force.recipes[recipe].enabled, "recipe available from the start: " .. recipe)
+  -- the first steps are trigger technologies: their recipes start locked
+  local STEPS = {
+    ["wax-o-fossil-wax"] = {"wax-o-melter", "wax-o-melt-ozokerite"},
+    ["wax-o-rushlights"] = {"wax-o-rush-wick", "wax-o-rush-pole"},
+    ["wax-o-first-pour"] = {"wax-o-pouring-line", "wax-o-ozokerite-candle"},
+    ["wax-o-candle-making"] = {"wax-o-ceresin-belt"},
+  }
+  for tech, recipes in pairs(STEPS) do
+    local t = force.technologies[tech]
+    check(t and t.prototype.research_trigger ~= nil, "trigger technology " .. tech)
+    for _, recipe in pairs(recipes) do
+      local unlocked = false
+      for _, e in pairs(t and t.prototype.effects or {}) do if e.recipe == recipe then unlocked = true end end
+      check(force.recipes[recipe] and not force.recipes[recipe].enabled and unlocked,
+            recipe .. " starts locked, unlocked by " .. tech)
+    end
   end
+  local red_prereqs = prototypes.technology["automation-science-pack"].prerequisites
+  check(red_prereqs["wax-o-candle-making"] ~= nil, "red science needs candle making")
   for _, tech in pairs({"wax-o-fields", "wax-o-oil-refining", "wax-o-hydrogenation"}) do
     check(force.technologies[tech] ~= nil, "technology " .. tech)
   end
@@ -138,8 +153,8 @@ script.on_init(function()
   -- the starter kit
   if remote.interfaces["freeplay"] then
     local kit = remote.call("freeplay", "get_created_items")
-    check((kit["wax-o-melter"] or 0) >= 1 and (kit["wax-o-ceresin-belt"] or 0) >= 10, "starter kit: melter and wax belts",
-          serpent.line({kit["wax-o-melter"], kit["wax-o-ceresin-belt"]}))
+    check((kit["wax-o-ceresin-belt"] or 0) >= 10 and not kit["wax-o-melter"], "starter kit: wax belts, no melter (discovered by doing)",
+          serpent.line({kit["wax-o-ceresin-belt"], kit["wax-o-melter"]}))
   end
   -- alone, wax belts replace Factorio's
   if not script.active_mods["duo-stars"] and prototypes.item["wax-o-ceresin-belt"] then
