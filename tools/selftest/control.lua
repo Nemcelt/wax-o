@@ -185,11 +185,15 @@ script.on_event(defines.events.on_tick, function()
     storage.shot = true
     screenshots()
   end
-  for name, module in pairs(active_modules()) do
-    if module.on_tick and storage.start and not storage.done then pcall(module.on_tick, check, game.tick - storage.start) end
-  end
   if not storage.start or storage.done or game.tick < storage.start + 580 then return end
   storage.done = true
+  -- modules check their results once, at the end of the run
+  for name, module in pairs(active_modules()) do
+    if module.on_tick then
+      local ok, err = pcall(module.on_tick, check, game.tick - storage.start)
+      if not ok then check(false, "module runtime check " .. name, tostring(err)) end
+    end
+  end
   local line = storage.line
   local candles = line and line.valid and line.get_inventory(OUTPUT).get_item_count("wax-o-ozokerite-candle") or 0
   check(candles > 0, "the pouring line poured candles in 10 s", tostring(candles))

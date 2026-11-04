@@ -12,10 +12,12 @@
   Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-WithDuo]
     -WithDuo  also loads Duo Stars (from ..\duo-stars) to test both together.
     -CoreOnly tests a copy without the modules (prototypes\<module>.lua...).
+    -Modules bees,coast tests a copy with only these modules.
 #>
 param(
   [switch]$WithDuo,
   [switch]$CoreOnly,
+  [string[]]$Modules,
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe"
 )
 
@@ -37,12 +39,21 @@ function Link([string]$Name, [string]$Target) {
   }
   if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $Target | Out-Null }
 }
-if ($CoreOnly) {
-  # a copy of the mod without the modules (tools\CONTRACT.md), to test the core alone
-  $core = Join-Path $repo "tools\build\core-copy"
+$allModules = "bees", "coast", "workshop", "logistics", "departure"
+$Modules = @($Modules | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+if ($Modules.Count -eq 0) { $Modules = $null }
+if ($CoreOnly -or $Modules) {
+  # a copy of the mod without the other modules (tools\CONTRACT.md)
+  $excluded = @($allModules | Where-Object { $Modules -notcontains $_ })
+  $files = @()
+  foreach ($m in $excluded) { $files += "$m.lua", "sprites_$m.lua", "$m.cfg" }
+  $core = Join-Path (Join-Path (Join-Path $repo "tools") "build") "core-copy"
   if (Test-Path $core) { Remove-Item -Recurse -Force $core }
-  robocopy $repo $core /E /XD .git tools scripts /XF bees.lua coast.lua workshop.lua logistics.lua departure.lua "sprites_*.lua" bees.cfg coast.cfg workshop.cfg logistics.cfg departure.cfg /NFL /NDL /NJH /NJS | Out-Null
+  $robo = @($repo, $core, "/E", "/XD", ".git", "tools", "/NFL", "/NDL", "/NJH", "/NJS")
+  if ($files) { $robo += @("/XF") + $files }
+  robocopy @robo | Out-Null
   Link "wax-o" $core
+  Write-Host ("Modules: " + $(if ($Modules) { $Modules -join ", " } else { "none" }))
 } else {
   Link "wax-o" $repo
 }
