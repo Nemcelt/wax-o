@@ -382,19 +382,23 @@ local function tech(params)
   end
   local ingredients = {}
   for _, p in pairs(params.packs) do table.insert(ingredients, {p, 1}) end
+  local prerequisites = {}
+  for _, p in pairs(params.prerequisites) do
+    if data.raw.technology[p] then table.insert(prerequisites, p) end
+  end
   return {
     type = "technology",
     name = params.name,
-    icon = lib.G .. "technology/" .. params.name .. ".png",
+    icon = lib.G .. "technology/" .. (params.icon or params.name) .. ".png",
     icon_size = 256,
     effects = effects,
-    prerequisites = params.prerequisites,
+    prerequisites = prerequisites,
     unit = {count = params.count, time = params.time or 20, ingredients = ingredients},
     order = "z[wax-o]-w-" .. params.name,
   }
 end
 
-local RG = {"automation-science-pack", "logistic-science-pack"}
+local RG = {"automation-science-pack", "wax-o-candle-pack"}
 local colour_recipes, cure_recipes, pack_recipes = {}, {"wax-o-curing-cabinet", "wax-o-fresh-crackling-candle", "wax-o-cure-crackling-candle"}, {}
 for _, colour in pairs(COLOURS) do
   table.insert(colour_recipes, "wax-o-dye-chips-" .. colour)
@@ -407,17 +411,25 @@ table.insert(colour_recipes, "wax-o-ochre")
 table.insert(colour_recipes, "wax-o-verdigris")
 
 data:extend({
-  tech{name = "wax-o-wicks", count = 60, packs = RG, prerequisites = {"wax-o-hydrogenation"},
-       recipes = {"wax-o-gin-cotton", "wax-o-spinning-mill", "wax-o-cotton-thread", "wax-o-braided-wick", "wax-o-wick-tab",
-                  "wax-o-dipping-carousel", "wax-o-calibrated-wick-small", "wax-o-calibrated-wick", "wax-o-calibrated-wick-large",
-                  "wax-o-wooden-wick", "wax-o-dipped-taper", "wax-o-dipped-beeswax-taper",
+  tech{name = "wax-o-wicks", count = 40, packs = RG, prerequisites = {"wax-o-hydrogenation"},
+       recipes = {"wax-o-gin-cotton", "wax-o-spinning-mill", "wax-o-cotton-thread", "wax-o-braided-wick", "wax-o-wick-tab"}},
+  tech{name = "wax-o-calibrated-wicks", icon = "wax-o-wicks", count = 40, packs = RG,
+       prerequisites = {"wax-o-wicks", "wax-o-rapeseed-wax"},
+       recipes = {"wax-o-calibrated-wick-small", "wax-o-calibrated-wick", "wax-o-calibrated-wick-large", "wax-o-wooden-wick",
                   "wax-o-soy-jar-candle-calibrated", "wax-o-rapeseed-pillar-candle-calibrated"}},
-  tech{name = "wax-o-fragrance", count = 75, packs = RG, prerequisites = {"wax-o-wicks"},
-       recipes = {"wax-o-still", "wax-o-distil-lavender", "wax-o-cohobation", "wax-o-enfleurage-frame", "wax-o-enfleurage",
-                  "wax-o-jasmine-absolute", "wax-o-jasmine-fragrance-oil", "wax-o-blending-kettle", "wax-o-lavender-fragrance-oil",
-                  "wax-o-melt-soy-wax-hot", "wax-o-scent-soy-wax", "wax-o-wax-cooler", "wax-o-cool-scented-soy-wax"}},
+  tech{name = "wax-o-dipping", icon = "wax-o-wicks", count = 40, packs = RG,
+       prerequisites = {"wax-o-wicks", "wax-o-beeswax-candles"},
+       recipes = {"wax-o-dipping-carousel", "wax-o-dipped-taper", "wax-o-dipped-beeswax-taper"}},
+  tech{name = "wax-o-fragrance", count = 50, packs = RG, prerequisites = {"wax-o-wicks"},
+       recipes = {"wax-o-still", "wax-o-distil-lavender", "wax-o-cohobation", "wax-o-blending-kettle", "wax-o-lavender-fragrance-oil"}},
+  tech{name = "wax-o-enfleurage", icon = "wax-o-fragrance", count = 50, packs = RG,
+       prerequisites = {"wax-o-fragrance", "wax-o-coconut", "wax-o-fermentation"},
+       recipes = {"wax-o-enfleurage-frame", "wax-o-enfleurage", "wax-o-jasmine-absolute", "wax-o-jasmine-fragrance-oil"}},
+  tech{name = "wax-o-scented-wax", icon = "wax-o-fragrance", count = 50, packs = RG, prerequisites = {"wax-o-fragrance"},
+       recipes = {"wax-o-melt-soy-wax-hot", "wax-o-scent-soy-wax", "wax-o-wax-cooler", "wax-o-cool-scented-soy-wax"}},
   tech{name = "wax-o-colours", count = 50, packs = RG, prerequisites = {"wax-o-wicks"}, recipes = colour_recipes},
-  tech{name = "wax-o-curing", count = 75, packs = RG, prerequisites = {"wax-o-fragrance", "wax-o-colours"}, recipes = cure_recipes},
+  tech{name = "wax-o-curing", count = 75, packs = RG, prerequisites = {"wax-o-scented-wax", "wax-o-colours", "wax-o-calibrated-wicks"},
+       recipes = cure_recipes},
   tech{name = "wax-o-recycling", count = 50, packs = RG, prerequisites = {"wax-o-curing"},
        recipes = {"wax-o-candle-recycler", "wax-o-recycle-second-choice", "wax-o-recycle-scraps", "wax-o-melt-recovered-wax"}},
   tech{name = "wax-o-workshop-science", count = 100, packs = RG, prerequisites = {"wax-o-curing"}, recipes = pack_recipes},

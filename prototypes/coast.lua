@@ -343,21 +343,24 @@ local function tech(params)
   return {
     type = "technology",
     name = params.name,
-    icon = G .. "technology/" .. params.name .. ".png",
+    icon = G .. "technology/" .. (params.icon or params.name) .. ".png",
     icon_size = 256,
     effects = effects,
     prerequisites = prerequisites,
-    unit = {count = params.count, time = 20, ingredients = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}}},
+    unit = {count = params.count, time = 20, ingredients = {{"automation-science-pack", 1}, {"wax-o-candle-pack", 1}}},
     order = "z[wax-o]-" .. params.name,
   }
 end
 
 data:extend({
   tech{
-    name = "wax-o-coconut", count = 75, prerequisites = {"wax-o-hydrogenation"},
+    name = "wax-o-coconut", count = 50, prerequisites = {"wax-o-hydrogenation", "wax-o-rapeseed-wax"},
     recipes = {"wax-o-crack-coconut", "wax-o-copra-dryer", "wax-o-dry-copra", "wax-o-press-copra",
-               "wax-o-hydrogenate-coconut-oil", "wax-o-melt-coconut-rapeseed-wax", "wax-o-coconut-container-candle",
-               "wax-o-charcoal-kiln", "wax-o-shell-charcoal", "wax-o-activated-carbon",
+               "wax-o-hydrogenate-coconut-oil", "wax-o-melt-coconut-rapeseed-wax", "wax-o-coconut-container-candle"},
+  },
+  tech{
+    name = "wax-o-shell-charcoal", icon = "wax-o-coconut", count = 50, prerequisites = {"wax-o-coconut"},
+    recipes = {"wax-o-charcoal-kiln", "wax-o-shell-charcoal", "wax-o-activated-carbon",
                "wax-o-refine-soy-oil-carbon", "wax-o-refine-rapeseed-oil-carbon", "wax-o-biomass-boiler"},
   },
   tech{

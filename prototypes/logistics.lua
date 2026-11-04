@@ -1,23 +1,18 @@
 -- Module "logistics" (milestone 6): Wax-O's logistics, literally made of wax.
--- Belts are a ribbon of poured wax on waxed wooden rails, one wax per tier:
---   ceresin 15/s, soy 30/s, beeswax 45/s, carnauba 60/s, paraffin 75/s.
--- Each tier has its underground belt (a wax arch framed by two candle
--- holders) and splitter (a sculpted wax block with a candle on top).
--- Also: wax pipes (carnauba sheathed in copper), a wax inserter, candelabra
--- poles, sealed crates, candle lanterns and wax brick walls.
---
--- Alone (no Duo Stars): all five tiers. Factorio's belts stay as they are and
--- are still used by other recipes (science packs, labs...); Wax-O's are equal
--- in speed and cheaper, made with the planet's waxes.
--- With Duo Stars: ceresin, soy and beeswax only, as Wax-O's versions of Duo's
--- tiers 1-3 (same speeds); from tier 4 on, Duo's belts take over.
+-- One belt only, the Logicire: a ribbon of poured ceresin on waxed wooden
+-- rails, 30 items/s, with its underground (a wax arch framed by two candle
+-- holders) and splitter (a sculpted wax block with a candle on top). Internal
+-- names keep "ceresin" (wax-o-ceresin-belt...); players see "Logicire".
+-- The Logicire is made and placed on Wax-O only, and Duo Stars' belts cannot
+-- be made there (declared to Duo Stars in prototypes/world.lua).
+-- Also: wax pipes (sheathed in copper), a wax inserter, candelabra poles,
+-- sealed crates, candle lanterns and wax brick walls.
 -- Graphics: tools/render_logistics.py + tools/make_logistics.py.
 
 local lib = require("prototypes.lib")
 local G = lib.G .. "entity/wax-o-logistics/"
 local sprites = lib.sprites
 local item = lib.item
-local duo = mods["duo-stars"] ~= nil
 
 local function exists(name) return data.raw.item[name] ~= nil end
 --- First of the names that exists as an item (other modules may not be loaded).
@@ -26,22 +21,15 @@ local function pick(...)
 end
 
 data:extend({
-  {type = "item-subgroup", name = "wax-o-belts", group = "logistics", order = "b-wax-o"},
+  {type = "item-subgroup", name = "wax-o-belts", group = "wax-o", order = "z1"},
   {type = "item-subgroup", name = "wax-o-logistics", group = "logistics", order = "c-wax-o"},
 })
 
 ---------------------------------------------------------------- belts
 
 local TIERS = {
-  {key = "ceresin", speed = 0.03125, distance = 5, wax = function() return "wax-o-ozokerite" end},
-  {key = "soy", speed = 0.0625, distance = 7, wax = function() return pick("wax-o-soy-wax", "wax-o-ozokerite") end},
-  {key = "beeswax", speed = 0.09375, distance = 9, wax = function() return pick("wax-o-beeswax", "wax-o-rapeseed-wax", "wax-o-soy-wax") end},
-  {key = "carnauba", speed = 0.125, distance = 11, wax = function() return pick("wax-o-carnauba-wax", "wax-o-sunflower-wax") end},
-  {key = "paraffin", speed = 0.15625, distance = 13, wax = function() return pick("wax-o-paraffin", "wax-o-white-beeswax", "wax-o-sunflower-wax") end},
+  {key = "ceresin", speed = 0.0625, distance = 10},  -- 30 items/s
 }
-if duo then  -- Duo Stars' own belts continue from tier 4
-  TIERS[5], TIERS[4] = nil, nil
-end
 
 local vanilla_belt = data.raw["transport-belt"]["transport-belt"]
 local vanilla_underground = data.raw["underground-belt"]["underground-belt"]
@@ -161,35 +149,12 @@ local function add_tier_recipes(key, belt_ingredients, ug_ingredients, split_ing
   belt_recipes[key] = {belt, belt .. "-underground", belt .. "-splitter"}
 end
 
-local wax = {}
-for _, tier in ipairs(TIERS) do wax[tier.key] = tier.wax() end
-
--- ceresin: iron and fossil wax, no gears (Factorio's yellow belt needs a gear)
+-- the Logicire: iron and fossil wax, no gears (Factorio's yellow belt needs a gear)
 add_tier_recipes("ceresin",
   {item("iron-plate", 1), item("wax-o-ozokerite", 1)},
-  {item("iron-plate", 6), item("wax-o-ceresin-belt", 5), item("wax-o-ozokerite", 2)},
-  {item("electronic-circuit", 4), item("iron-plate", 5), item("wax-o-ceresin-belt", 4), item("wax-o-ozokerite", 4)},
-  2, true)
-add_tier_recipes("soy",
-  {item("wax-o-ceresin-belt", 1), item("iron-gear-wheel", 3), item(wax.soy, 1)},
-  {item("wax-o-ceresin-belt-underground", 2), item("iron-gear-wheel", 15), item(wax.soy, 4)},
-  {item("wax-o-ceresin-belt-splitter", 1), item("electronic-circuit", 8), item(wax.soy, 4)})
-add_tier_recipes("beeswax",
-  {item("wax-o-soy-belt", 1), item("iron-gear-wheel", 6), item(wax.beeswax, 2)},
-  {item("wax-o-soy-belt-underground", 2), item("iron-gear-wheel", 25), item(wax.beeswax, 6)},
-  {item("wax-o-soy-belt-splitter", 1), item("electronic-circuit", 10), item("steel-plate", 4), item(wax.beeswax, 4)})
-if wax.carnauba then
-  add_tier_recipes("carnauba",
-    {item("wax-o-beeswax-belt", 1), item("steel-plate", 2), item(wax.carnauba, 2)},
-    {item("wax-o-beeswax-belt-underground", 2), item("steel-plate", 20), item(wax.carnauba, 8)},
-    {item("wax-o-beeswax-belt-splitter", 1), item("steel-plate", 5), item("electronic-circuit", 10), item(wax.carnauba, 6)})
-end
-if wax.paraffin then
-  add_tier_recipes("paraffin",
-    {item("wax-o-carnauba-belt", 1), item("advanced-circuit", 1), item(wax.paraffin, 2)},
-    {item("wax-o-carnauba-belt-underground", 2), item("steel-plate", 20), item(wax.paraffin, 10)},
-    {item("wax-o-carnauba-belt-splitter", 1), item("advanced-circuit", 10), item(wax.paraffin, 8)})
-end
+  {item("iron-plate", 10), item("wax-o-ceresin-belt", 5), item("wax-o-ozokerite", 4)},
+  {item("electronic-circuit", 5), item("iron-plate", 5), item("wax-o-ceresin-belt", 4), item("wax-o-ozokerite", 4)},
+  2, false)
 
 ---------------------------------------------------------------- pipes, walls: recoloured paths
 
@@ -327,7 +292,7 @@ placed_item("wax-o-sealed-crate", "f", "wooden-chest")
 placed_item("wax-o-candle-lantern", "g", "small-lamp")
 placed_item("wax-o-wax-brick-wall", "h", "stone-wall")
 
-local soy = wax.soy or "wax-o-ozokerite"
+local soy = data.raw.item["wax-o-soy-wax"] and "wax-o-soy-wax" or "wax-o-ozokerite"
 local candle = pick("wax-o-ozokerite-candle") or "wax-o-ozokerite"
 data:extend({
   -- from the start: no wood on Wax-O, and copper sheathes the wax pipes
@@ -368,19 +333,10 @@ local function tech(name, count, packs, prerequisites, recipes, icon)
   }})
 end
 
-local red, green = "automation-science-pack", "logistic-science-pack"
-local function concat(a, b) local t = {} for _, v in pairs(a) do table.insert(t, v) end for _, v in pairs(b or {}) do table.insert(t, v) end return t end
+local red, candle = "automation-science-pack", "wax-o-candle-pack"
 
-tech("wax-o-wax-logistics", 30, {red}, {"logistics"},
-  {"wax-o-ceresin-belt-underground", "wax-o-ceresin-belt-splitter", "wax-o-candle-lantern", "wax-o-wax-brick-wall"})
-tech("wax-o-wax-logistics-2", 75, {red, green}, {"wax-o-wax-logistics", "logistics-2", "wax-o-hydrogenation"},
-  concat(belt_recipes.soy, {"wax-o-great-candelabra"}))
-tech("wax-o-wax-logistics-3", 150, {red, green}, {"wax-o-wax-logistics-2", "wax-o-beekeeping"}, belt_recipes.beeswax or {})
-if belt_recipes.carnauba then
-  tech("wax-o-wax-logistics-4", 250, {red, green, "wax-o-workshop-pack"}, {"wax-o-wax-logistics-3", "wax-o-carnauba"},
-    belt_recipes.carnauba)
-end
-if belt_recipes.paraffin then
-  tech("wax-o-wax-logistics-5", 400, {red, green, "chemical-science-pack"},
-    {"wax-o-wax-logistics-4", "logistics-3", "wax-o-paraffin"}, belt_recipes.paraffin)
-end
+-- the Logicire itself is a trigger technology (prototypes/progression.lua)
+tech("wax-o-wax-logistics", 30, {red}, {"automation-science-pack"},
+  {"wax-o-candle-lantern", "wax-o-wax-brick-wall"})
+tech("wax-o-wax-logistics-2", 75, {red, candle}, {"wax-o-wax-logistics", "wax-o-hydrogenation"},
+  {"wax-o-great-candelabra"})

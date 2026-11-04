@@ -8,6 +8,7 @@ require("prototypes.items")
 require("prototypes.fields")
 require("prototypes.machines")
 require("prototypes.recipes")
+require("prototypes.science")
 require("prototypes.chain")
 
 -- Modules: each one is prototypes/<module>.lua, loaded when present.
@@ -38,3 +39,6 @@ for name, recipe in pairs(data.raw.recipe) do
     recipe.ingredients = merged
   end
 end
+
+-- Declaration to Duo Stars: gate, Logicire, belts forbidden on Wax-O.
+require("prototypes.world")

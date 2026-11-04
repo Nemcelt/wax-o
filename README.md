@@ -2,7 +2,7 @@
 
 La planète de la bougie : une planète de départ pour Factorio 2.1 + Space Age, entièrement tournée vers la fabrication de bougies. On y atterrit, on coule ses premières bougies, on cultive, on élève des abeilles, et on la quitte pour Nauvis quand la paraffine manque.
 
-*A candle-making starting planet for Factorio 2.1 + Space Age. Works alone; integrates with Duo Stars when both are installed.*
+*A candle-making starting planet for Factorio 2.1 + Space Age, and the first planet add-on of Duo Stars (required). See CLAUDE.md and ..\duo-stars\docs\ADDONS.md.*
 
 Cahier des charges : Wax-O – Cahier des charges.
 

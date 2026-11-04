@@ -110,7 +110,7 @@ local function tech(params)
   return {
     type = "technology",
     name = params.name,
-    icon = lib.G .. "technology/" .. params.name .. ".png",
+    icon = lib.G .. "technology/" .. (params.icon or params.name) .. ".png",
     icon_size = 256,
     effects = effects,
     prerequisites = params.prerequisites,
@@ -121,23 +121,32 @@ end
 
 data:extend({
   tech{
-    name = "wax-o-fields", count = 40, packs = {"automation-science-pack"},
+    name = "wax-o-fields", count = 25, packs = {"automation-science-pack"},
     prerequisites = {"automation", "steel-processing"},
-    recipes = {"wax-o-agricultural-tower", "wax-o-huller", "wax-o-screw-press", "wax-o-dehull-soybean",
-               "wax-o-dehull-sunflower", "wax-o-press-soybean", "wax-o-press-rapeseed", "wax-o-press-sunflower",
+    recipes = {"wax-o-agricultural-tower", "wax-o-huller", "wax-o-dehull-soybean", "wax-o-dehull-sunflower"},
+  },
+  tech{
+    name = "wax-o-pressing", icon = "wax-o-fields", count = 25, packs = {"automation-science-pack"},
+    prerequisites = {"wax-o-fields"},
+    recipes = {"wax-o-screw-press", "wax-o-press-soybean", "wax-o-press-rapeseed", "wax-o-press-sunflower",
                "wax-o-stoneware-pot"},
   },
   tech{
     name = "wax-o-oil-refining", count = 60, packs = {"automation-science-pack"},
-    prerequisites = {"wax-o-fields", "electronics"},
+    prerequisites = {"wax-o-pressing", "electronics"},
     recipes = {"wax-o-oil-refinery", "wax-o-bleaching-earth", "wax-o-refine-soy-oil", "wax-o-refine-rapeseed-oil",
                "wax-o-winterisation-tank", "wax-o-winterise-sunflower-oil"},
   },
   tech{
-    name = "wax-o-hydrogenation", count = 75, time = 20, packs = {"automation-science-pack", "logistic-science-pack"},
-    prerequisites = {"wax-o-oil-refining", "logistic-science-pack"},
+    name = "wax-o-hydrogenation", count = 75, time = 20, packs = {"automation-science-pack", "wax-o-candle-pack"},
+    prerequisites = {"wax-o-oil-refining", "wax-o-candle-science"},
     recipes = {"wax-o-electrolyser", "wax-o-electrolysis", "wax-o-copper-catalyst", "wax-o-hydrogenator",
-               "wax-o-hydrogenate-soy-oil", "wax-o-hydrogenate-rapeseed-oil", "wax-o-melt-soy-wax",
-               "wax-o-melt-rapeseed-wax", "wax-o-soy-jar-candle", "wax-o-rapeseed-pillar-candle", "wax-o-massage-candle"},
+               "wax-o-hydrogenate-soy-oil", "wax-o-melt-soy-wax", "wax-o-soy-jar-candle"},
+  },
+  tech{
+    name = "wax-o-rapeseed-wax", icon = "wax-o-hydrogenation", count = 50, time = 20,
+    packs = {"automation-science-pack", "wax-o-candle-pack"}, prerequisites = {"wax-o-hydrogenation"},
+    recipes = {"wax-o-hydrogenate-rapeseed-oil", "wax-o-melt-rapeseed-wax", "wax-o-rapeseed-pillar-candle",
+               "wax-o-massage-candle"},
   },
 })

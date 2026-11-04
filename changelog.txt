@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-11-04
+  Changes:
+    - Wax-O now requires Duo Stars and declares itself to it: no standalone mode any more.
+    - One belt on Wax-O, the Logicire: 30 items/s, with its underground belt and splitter, its own research (pour 30 ozokerite candles), made and placed on Wax-O only. Soy, beeswax, carnauba and paraffin belts are gone. No other belt, underground, splitter or loader can be made on Wax-O.
+    - No green science on Wax-O: Wax-O research uses red science and the new Candle pack (a wax inserter and two candles). Green science is discovered on Nauvis.
+    - Smaller research steps: Beekeeping becomes Beehives, Honey house, Beeswax and White beeswax; Wicks becomes Cotton and thread, Calibrated wicks and Dipping; Fragrances becomes Distilling, Enfleurage and Scented wax; Coconut palms loses Shell charcoal to its own research; Hydrogenation loses Rapeseed wax; Fields loses Seed pressing.
+    - Back to Wax-O after Lumen: a "Back to Wax-O" research (after the Lumen survey) opens it to space platforms, and "Lost-wax casting", researched with the Workshop pack, is required to discover Vulcanus, Fulgora, Gleba and their satellites. The foundry itself comes later.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-11-04
   Features:

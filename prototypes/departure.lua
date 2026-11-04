@@ -236,7 +236,7 @@ local prerequisites = {"wax-o-hydrogenation"}
 for _, tech in pairs({"wax-o-workshop-science", "wax-o-biofuels", "wax-o-coconut"}) do
   if data.raw.technology[tech] then table.insert(prerequisites, tech) end
 end
-local packs = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}}
+local packs = {{"automation-science-pack", 1}, {"wax-o-candle-pack", 1}}
 if has_item("wax-o-workshop-pack") then table.insert(packs, {"wax-o-workshop-pack", 1}) end
 
 data:extend({{
@@ -265,9 +265,4 @@ if planet then
   map.autoplace_settings.entity.settings["wax-o-hornet-nest"] = {}
 end
 
--- Back to Wax-O later: by space platform, once platforms can travel.
-local thruster = data.raw.technology["space-platform-thruster"]
-if thruster then
-  thruster.effects = thruster.effects or {}
-  table.insert(thruster.effects, {type = "unlock-space-location", space_location = "wax-o", use_icon_overlay_constant = true})
-end
+-- Back to Wax-O later: the discovery technology of prototypes/world.lua.

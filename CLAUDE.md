@@ -9,7 +9,8 @@ Read `..\duo-stars\docs\ADDONS.md` first: it is the architecture every planet mo
 - Wax-O **requires Duo Stars** (no standalone mode). Duo Stars never names Wax-O; Wax-O declares itself with `DuoStars.register_world{...}` and Duo Stars applies the declaration.
 - Journey: act I on Wax-O (start, ~5-6 h) → one-way wax shuttle to Nauvis → act II, the normal Duo Stars game up to Lumen → **act III, back to Wax-O by platform (~3-4 h)** → only then Vulcanus, Fulgora, Gleba.
 - Gate: the research "Fonte à cire perdue" (lost-wax casting), done with Wax-O's own science, is required to discover the inner planets.
-- Key: titanium parts cast with lost wax (Lumen titanium + Wax-O foundry wax) go into Duo's tier-5 frame.
+- Key (planned, milestone 8): titanium parts cast with lost wax (Lumen titanium + Wax-O foundry wax) go into Duo's tier-5 frame.
+- The declaration is `prototypes/world.lua`; Logicire keeps the internal names `wax-o-ceresin-belt*`. Wax-O research uses red + the Candle pack (`prototypes/science.lua`), never green.
 - Belts: one wax belt only, **Logicire** (30/s, belt + underground + splitter, its own research in the Wax-O tab). Craftable and placeable only on Wax-O. Duo's belts cannot be crafted on Wax-O (they can be brought back in act III).
 - Wax-O research uses red science + Wax-O's own pack instead of green, so Nauvis starts as a normal game.
 - Research is split into small steps: at most ~5-6 unlocks per technology; early steps are trigger technologies (do something to unlock the next).

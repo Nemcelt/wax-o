@@ -21,7 +21,7 @@ local OUTPUT = defines.inventory.crafter_output or defines.inventory.assembling_
 
 -- A module's checks run only when the module is loaded (one of its prototypes exists).
 local MARKERS = {bees = "wax-o-beehive", coast = "wax-o-coconut-palm", workshop = "wax-o-cotton-plant",
-                 logistics = "wax-o-soy-belt", departure = "wax-o-shuttle-silo"}
+                 logistics = "wax-o-ceresin-belt-splitter", departure = "wax-o-shuttle-silo"}
 local modules = {}
 for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure"}) do
   local ok, module = pcall(require, name)
@@ -132,7 +132,8 @@ script.on_init(function()
     ["wax-o-fossil-wax"] = {"wax-o-melter", "wax-o-melt-ozokerite"},
     ["wax-o-rushlights"] = {"wax-o-rush-wick", "wax-o-rush-pole"},
     ["wax-o-first-pour"] = {"wax-o-pouring-line", "wax-o-ozokerite-candle"},
-    ["wax-o-candle-making"] = {"wax-o-ceresin-belt"},
+    ["wax-o-candle-making"] = {"wax-o-wax-inserter"},
+    ["wax-o-logicire"] = {"wax-o-ceresin-belt", "wax-o-ceresin-belt-underground", "wax-o-ceresin-belt-splitter"},
   }
   for tech, recipes in pairs(STEPS) do
     local t = force.technologies[tech]
@@ -156,19 +157,44 @@ script.on_init(function()
     check((kit["wax-o-ceresin-belt"] or 0) >= 10 and not kit["wax-o-melter"], "starter kit: wax belts, no melter (discovered by doing)",
           serpent.line({kit["wax-o-ceresin-belt"], kit["wax-o-melter"]}))
   end
-  -- alone, wax belts replace Factorio's
-  if not script.active_mods["duo-stars"] and prototypes.item["wax-o-ceresin-belt"] then
-    check(prototypes.recipe["transport-belt"].hidden, "Factorio's yellow belt is replaced")
-    local uses_wax = false
-    for _, i in pairs(prototypes.recipe["logistic-science-pack"].ingredients) do
-      if i.name == "wax-o-ceresin-belt" then uses_wax = true end
+  -- Wax-O as a Duo Stars add-on (prototypes/world.lua, ..\duo-stars\docs\ADDONS.md)
+  check(script.active_mods["duo-stars"] ~= nil, "Duo Stars is loaded")
+  local PROPERTY = "duo-stars-world-wax-o"
+  check(surface.get_property(PROPERTY) == 1, "Wax-O has its world property", tostring(surface.get_property(PROPERTY)))
+  local function condition(conditions, key)
+    for _, c in pairs(conditions or {}) do
+      if c.property == PROPERTY then return key == "min" and c.min or c.max end
     end
-    check(uses_wax, "the logistic science pack is made with ceresin belts")
-    local unlocks = {}
-    for _, e in pairs(prototypes.technology["logistics"].effects) do unlocks[e.recipe or ""] = true end
-    check(unlocks["wax-o-ceresin-belt-underground"] and not unlocks["underground-belt"],
-          "the logistics technology unlocks wax undergrounds")
-    check(prototypes.technology["wax-o-wax-logistics"] == nil, "no separate wax logistics technology")
+  end
+  for _, name in pairs({"wax-o-ceresin-belt", "wax-o-ceresin-belt-underground", "wax-o-ceresin-belt-splitter"}) do
+    check(condition(prototypes.recipe[name].surface_conditions, "min") == 1, "recipe " .. name .. " only on Wax-O")
+    check(condition(prototypes.entity[name].surface_conditions, "min") == 1, "entity " .. name .. " only on Wax-O")
+  end
+  for _, name in pairs({"transport-belt", "underground-belt", "splitter", "fast-transport-belt"}) do
+    local recipe = prototypes.recipe[name]
+    check(recipe and condition(recipe.surface_conditions, "max") == 0, "recipe " .. name .. " not on Wax-O")
+  end
+  check(force.recipes["wax-o-ceresin-belt"].prototype.surface_conditions ~= nil, "Logicire recipe has conditions")
+  local discovery = prototypes.technology["planet-discovery-wax-o"]
+  check(discovery and discovery.prerequisites["duo-stars-lumen-survey"] ~= nil, "back to Wax-O after Lumen")
+  for _, name in pairs({"planet-discovery-vulcanus", "planet-discovery-fulgora", "planet-discovery-gleba",
+                        "duo-stars-cendre-discovery", "duo-stars-ion-discovery", "duo-stars-muta-discovery"}) do
+    local tech = prototypes.technology[name]
+    check(tech and tech.prerequisites["wax-o-lost-wax-casting"] ~= nil, name .. " needs lost-wax casting")
+  end
+  for name, tech in pairs(prototypes.technology) do
+    if name:find("^wax%-o%-") then
+      for _, ingredient in pairs(tech.research_unit_ingredients or {}) do
+        if ingredient.name == "logistic-science-pack" and name ~= "wax-o-lost-wax-casting" then
+          check(false, "no green science on Wax-O: " .. name)
+        end
+      end
+      local unlocks = 0
+      for _, e in pairs(tech.effects) do if e.type == "unlock-recipe" then unlocks = unlocks + 1 end end
+      if name ~= "wax-o-curing" and name ~= "wax-o-colours" and name ~= "wax-o-biofuels" then
+        check(unlocks <= 7, "small research step: " .. name, tostring(unlocks))
+      end
+    end
   end
 
   local melter, line = place_line(surface)

@@ -268,7 +268,7 @@ local function tech(params)
   return {
     type = "technology",
     name = params.name,
-    icon = lib.G .. "technology/" .. params.name .. ".png",
+    icon = lib.G .. "technology/" .. (params.icon or params.name) .. ".png",
     icon_size = 256,
     effects = effects,
     prerequisites = params.prerequisites,
@@ -279,17 +279,30 @@ end
 
 data:extend({
   tech{
-    name = "wax-o-beekeeping", count = 100, packs = {"automation-science-pack", "logistic-science-pack"},
-    prerequisites = {"wax-o-fields", "logistic-science-pack", "electronics"},
-    recipes = {"wax-o-beehive", "wax-o-empty-frame", "wax-o-hive-season", "wax-o-hive-season-bee-bread",
-               "wax-o-honey-house", "wax-o-extract-honey", "wax-o-solar-wax-melter", "wax-o-render-cappings",
-               "wax-o-filter-beeswax", "wax-o-bleach-beeswax", "wax-o-melt-beeswax", "wax-o-melt-white-beeswax",
-               "wax-o-beeswax-taper", "wax-o-beeswax-pillar-candle", "wax-o-foundation-sheet",
-               "wax-o-rolled-beeswax-candle", "wax-o-honey-pot"},
+    name = "wax-o-beekeeping", count = 40, packs = {"automation-science-pack", "wax-o-candle-pack"},
+    prerequisites = {"wax-o-fields", "wax-o-candle-science", "electronics"},
+    recipes = {"wax-o-beehive", "wax-o-empty-frame", "wax-o-hive-season", "wax-o-hive-season-bee-bread"},
   },
   tech{
-    name = "wax-o-fermentation", count = 75, packs = {"automation-science-pack", "logistic-science-pack"},
-    prerequisites = {"wax-o-beekeeping"},
+    name = "wax-o-honey-extraction", icon = "wax-o-beekeeping", count = 40,
+    packs = {"automation-science-pack", "wax-o-candle-pack"}, prerequisites = {"wax-o-beekeeping"},
+    recipes = {"wax-o-honey-house", "wax-o-extract-honey", "wax-o-honey-pot", "wax-o-solar-wax-melter",
+               "wax-o-render-cappings"},
+  },
+  tech{
+    name = "wax-o-beeswax-candles", icon = "wax-o-beekeeping", count = 40,
+    packs = {"automation-science-pack", "wax-o-candle-pack"}, prerequisites = {"wax-o-honey-extraction"},
+    recipes = {"wax-o-filter-beeswax", "wax-o-melt-beeswax", "wax-o-beeswax-taper", "wax-o-beeswax-pillar-candle"},
+  },
+  tech{
+    name = "wax-o-white-beeswax", icon = "wax-o-beekeeping", count = 50,
+    packs = {"automation-science-pack", "wax-o-candle-pack"}, prerequisites = {"wax-o-beeswax-candles"},
+    recipes = {"wax-o-bleach-beeswax", "wax-o-melt-white-beeswax", "wax-o-foundation-sheet",
+               "wax-o-rolled-beeswax-candle"},
+  },
+  tech{
+    name = "wax-o-fermentation", count = 75, packs = {"automation-science-pack", "wax-o-candle-pack"},
+    prerequisites = {"wax-o-honey-extraction"},
     recipes = {"wax-o-fermenter", "wax-o-ferment-mead", "wax-o-distil-ethanol", "wax-o-propolis-tincture"},
   },
 })

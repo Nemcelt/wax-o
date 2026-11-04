@@ -1,26 +1,23 @@
 -- Self-test checks for the logistics module (wired by the integrator into
--- tools/selftest/control.lua): the wax belts exist with their speeds, can be
--- built on Wax-O, and a ceresin belt carries an item forward.
+-- tools/selftest/control.lua): the Logicire (wax-o-ceresin-belt) exists at
+-- 30 items/s, can be built on Wax-O, and carries an item forward.
 local checks = {}
 
-local SPEEDS = {ceresin = 0.03125, soy = 0.0625, beeswax = 0.09375, carnauba = 0.125, paraffin = 0.15625}
-
 function checks.on_init(check, surface)
-  local tiers = script.active_mods["duo-stars"] and {"ceresin", "soy", "beeswax"} or {"ceresin", "soy", "beeswax", "carnauba", "paraffin"}
-  for _, tier in pairs(tiers) do
-    local belt = prototypes.entity["wax-o-" .. tier .. "-belt"]
-    check(belt ~= nil and math.abs(belt.belt_speed - SPEEDS[tier]) < 1e-6, "wax belt " .. tier,
-          belt and tostring(belt.belt_speed * 480) .. " items/s")
-    check(prototypes.entity["wax-o-" .. tier .. "-belt-underground"] ~= nil, "underground " .. tier)
-    check(prototypes.entity["wax-o-" .. tier .. "-belt-splitter"] ~= nil, "splitter " .. tier)
+  local belt = prototypes.entity["wax-o-ceresin-belt"]
+  check(belt ~= nil and math.abs(belt.belt_speed * 480 - 30) < 1e-6, "Logicire at 30 items/s",
+        belt and tostring(belt.belt_speed * 480) .. " items/s")
+  check(prototypes.entity["wax-o-ceresin-belt-underground"] ~= nil, "Logicire underground")
+  check(prototypes.entity["wax-o-ceresin-belt-splitter"] ~= nil, "Logicire splitter")
+  for _, tier in pairs({"soy", "beeswax", "carnauba", "paraffin"}) do
+    check(prototypes.entity["wax-o-" .. tier .. "-belt"] == nil, "no " .. tier .. " belt any more")
   end
   for _, name in pairs({"wax-o-wax-pipe", "wax-o-wax-pipe-to-ground", "wax-o-wax-inserter", "wax-o-candelabra-pole",
                         "wax-o-great-candelabra", "wax-o-sealed-crate", "wax-o-candle-lantern", "wax-o-wax-brick-wall"}) do
     check(prototypes.entity[name] ~= nil, "logistics entity " .. name)
   end
   for _, recipe in pairs({"wax-o-ceresin-belt", "wax-o-wax-pipe", "wax-o-sealed-crate", "wax-o-candelabra-pole"}) do
-    check(game.forces.player.recipes[recipe] and game.forces.player.recipes[recipe].enabled,
-          "logistics recipe from the start: " .. recipe)
+    check(game.forces.player.recipes[recipe] ~= nil, "logistics recipe " .. recipe)
   end
   -- a short ceresin belt with an item at its start
   local origin = surface.find_non_colliding_position("wax-o-sealed-crate", {x = -40, y = -40}, 60, 1)

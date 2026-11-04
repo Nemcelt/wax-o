@@ -10,7 +10,8 @@
   3. Runs that map for 600 ticks and checks that a candle was poured.
 
   Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-WithDuo]
-    -WithDuo  also loads Duo Stars (from ..\duo-stars) to test both together.
+    -WithDuo  kept for old commands: Duo Stars (from ..\duo-stars) is always loaded,
+              since Wax-O requires it.
     -CoreOnly tests a copy without the modules (prototypes\<module>.lua...).
     -Modules bees,coast tests a copy with only these modules.
 #>
@@ -22,6 +23,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$WithDuo = $true  # Wax-O requires Duo Stars
 
 $repo = Split-Path -Parent $PSScriptRoot
 $testRoot = Join-Path $env:LOCALAPPDATA "wax-o-test"

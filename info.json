@@ -1,9 +1,13 @@
 {
   "name": "wax-o",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Wax-O",
   "author": "Nemcelt",
-  "description": "A candle-making starting planet for Space Age: grow, press and pour your way from fossil wax to a working candle workshop, before you ever see Nauvis. Works alone; integrates with Duo Stars when both are installed.",
+  "description": "A candle-making starting planet for Duo Stars: grow, press and pour your way from fossil wax to a working candle workshop, before you ever see Nauvis, and come back after Lumen for lost-wax casting. Requires Duo Stars.",
   "factorio_version": "2.1",
-  "dependencies": ["base >= 2.1.0", "space-age >= 2.1.0", "? duo-stars"]
+  "dependencies": [
+    "base >= 2.1.0",
+    "space-age >= 2.1.0",
+    "duo-stars >= 0.8.0"
+  ]
 }
