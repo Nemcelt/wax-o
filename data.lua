@@ -15,3 +15,22 @@ for _, module in pairs({"bees", "coast", "workshop", "logistics", "departure"}) 
   local ok, err = pcall(require, "prototypes." .. module)
   if not ok and not string.find(tostring(err), "not found", 1, true) then error(err) end
 end
+
+-- Modules swap ingredients when another module or Duo Stars is missing (glass
+-- becomes iron...): merge the duplicates this can create.
+for name, recipe in pairs(data.raw.recipe) do
+  if string.find(name, "^wax%-o%-") and recipe.ingredients then
+    local merged, index = {}, {}
+    for _, ingredient in pairs(recipe.ingredients) do
+      local key = (ingredient.type or "item") .. ":" .. ingredient.name
+      if index[key] then
+        index[key].amount = index[key].amount + ingredient.amount
+      else
+        local copy = table.deepcopy(ingredient)
+        index[key] = copy
+        table.insert(merged, copy)
+      end
+    end
+    recipe.ingredients = merged
+  end
+end

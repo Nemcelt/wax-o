@@ -2,3 +2,4 @@
 tools/build/
 .test/
 Thumbs.db
+__pycache__/

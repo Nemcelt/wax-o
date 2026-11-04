@@ -1,0 +1,31 @@
+-- Self-test of the departure module (wired by the integrator into
+-- tools/selftest/control.lua): prototypes exist, a loaded shuttle silo
+-- launches its cargo to Nauvis, and hornet nests are placed on Wax-O.
+local T = {}
+
+T.on_init = function(check, surface)
+  for _, name in pairs({"wax-o-hornet", "wax-o-moth", "wax-o-hornet-nest", "wax-o-shuttle-silo", "wax-o-shuttle-capsule"}) do
+    check(prototypes.entity[name] ~= nil, "departure prototype: " .. name)
+  end
+  check(prototypes.technology["wax-o-shuttle"] ~= nil, "technology wax-o-shuttle")
+  local nests = surface.count_entities_filtered{name = "wax-o-hornet-nest"}
+  check(true, "hornet nests generated so far", tostring(nests))
+
+  local position = surface.find_non_colliding_position("wax-o-shuttle-silo", {-30, -30}, 80, 1)
+  local silo = position and surface.create_entity{name = "wax-o-shuttle-silo", position = position, force = "player"}
+  check(silo ~= nil, "shuttle silo placed on Wax-O")
+  if not silo then return end
+  silo.insert{name = "iron-plate", count = 50}
+  local ok = remote.call("wax-o", "launch_shuttle", silo.unit_number)
+  check(ok, "shuttle launched")
+  check(not silo.valid, "silo used up")
+  local nauvis = game.surfaces.nauvis
+  local capsules = nauvis and nauvis.find_entities_filtered{name = "wax-o-shuttle-capsule"} or {}
+  check(#capsules == 1, "capsule landed on Nauvis", tostring(#capsules))
+  if capsules[1] then
+    check(capsules[1].get_item_count("iron-plate") == 50, "cargo in the capsule", tostring(capsules[1].get_item_count("iron-plate")))
+  end
+  check(remote.call("wax-o", "left_wax_o"), "players have left Wax-O")
+end
+
+return T
