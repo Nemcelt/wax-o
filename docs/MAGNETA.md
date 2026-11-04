@@ -47,8 +47,11 @@ La **bobine de champ** (`magneta-field-coil`, 3×3) produit de l'électricité �
 6. Pièces : électroaimant (`magneta-electromagnet`), moteur électrique (`magneta-electric-motor`), condensateur (`magneta-capacitor`), thermostat (`magneta-thermostat`), boussole (`magneta-compass`).
 7. Science : **pack boussole** (`magneta-compass-pack`), une aiguille aimantée sur pivot. Les recherches de Magneta utilisent rouge + pack boussole, comme celles de Waxo utilisent rouge + pack bougie.
 
-### Ennemis (jalon suivant)
-Des **rampants de limaille** : de la limaille de fer animée qui s'assemble le long des lignes de champ et attaque les machines alimentées pendant les orages. Comme les papillons de nuit de Waxo attirés par la lumière.
+### Ennemis
+Les **rampants de limaille** (`magneta-filing-crawler`, puis `magneta-filing-colossus` à partir de l'évolution 0,45) naissent des **nids de limaille** (`magneta-filing-nest`, contrôle de carte du même nom, à plus de 220 cases du départ). Aucune attaque pendant les 35 premières minutes passées sur Magneta ; ensuite, des raids réguliers visent les machines électriques qui travaillent, plus souvent la nuit, et un grand orage magnétique lance une grosse vague. Ils laissent de la poudre de ferrite (et de la magnétite pour les colosses et les nids). Les nids n'absorbent pas la pollution : seules ces attaques comptent. Module `magneta_enemies`.
+
+### Logistique et décor
+Magneta a son propre jeu de logistique (module `magneta_logistics`) : pylônes à bobine, grand pylône, lampe d'aurore, caisses blindées, bras électromagnétique, mur de basalte. Le sol porte des touffes de limaille, des galets de magnétite, des éclats et colonnes de basalte, des paillettes de mica et des flaques de ferrofluide.
 
 ## Ce que chaque planète donne à l'autre (avec la vraie raison)
 

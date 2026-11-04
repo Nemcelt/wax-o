@@ -26,7 +26,8 @@ ICONS = ["magneta-ferrite-powder", "magneta-mica-tape", "magneta-insulated-wire"
          "magneta-ferrite-magnet", "magneta-rare-earth-oxide", "magneta-neodymium-magnet", "magneta-electromagnet",
          "magneta-electric-motor", "magneta-capacitor", "magneta-thermostat", "magneta-compass",
          "magneta-compass-pack", "wax-o-paraffin-paper", "wax-o-wax-cartridge", "wax-o-wax-grease"]
-TECHS = ["magneta-first-spark", "magneta-induction", "magneta-winding", "magneta-magnetism",
+TECHS = [  # magneta-first-spark: rendered by tools/make_magneta_world.py
+         "magneta-induction", "magneta-winding", "magneta-magnetism",
          "magneta-compass-science", "magneta-separation", "magneta-ferrofluid", "magneta-motors",
          "magneta-rare-earths", "planet-discovery-magneta", "magneta-field-mastery", "wax-o-twin-first-contact",
          "wax-o-twin-exchange", "wax-o-twin-departure", "wax-o-twin-relay-link", "wax-o-twin-choice"]

@@ -4,8 +4,8 @@
 -- A planet with an outsized magnetic field: a permanent green and violet
 -- aurora, dunes of black magnetite sand, dark red hematite plateaus, basalt
 -- organs, and lakes of ferrofluid. No water, coal, oil, wood or enemies.
--- Graphics: tools/make_magneta_world.py (tiles, ores, colour grading) and
--- tools/render_magneta_world.py (icons, lodestones, planet).
+-- Graphics: tools/make_magneta_world.py (tiles, colour grading, cutting) and
+-- tools/render_magneta_world.py (icons, lodestones, planet, ores, decoratives).
 local resource_autoplace = require("resource-autoplace")
 local lib = require("prototypes.lib")
 local G = lib.G
@@ -137,8 +137,8 @@ data:extend({
     expression = "clamp(1 - abs(elevation - 1.5) / 3.5, 0, 1)",
   },
   -- black magnetite sand: the dunes, everywhere else
-  ground_tile("magneta-black-sand", "a", {30, 29, 36}, "0.5 + noise_layer_noise(81) * 0.4", 5),
-  ground_tile("magneta-basalt", "b", {48, 49, 58}, "magneta_basalt * 3", 7, data.raw.tile["volcanic-ash-soil"]),
+  ground_tile("magneta-black-sand", "a", {40, 38, 48}, "0.5 + noise_layer_noise(81) * 0.4", 5),
+  ground_tile("magneta-basalt", "b", {56, 57, 66}, "magneta_basalt * 3", 7, data.raw.tile["volcanic-ash-soil"]),
   ground_tile("magneta-hematite-rock", "c", {96, 32, 24}, "magneta_plateaus * 3", 9, data.raw.tile["volcanic-cracks"]),
   lake_tile("magneta-ferrofluid-lake", "d", 3, "water_base(0, 100)", {22, 20, 38}, {120, 105, 205}, {44, 38, 80}),
   lake_tile("magneta-ferrofluid-deep", "e", 2, "water_base(-2, 200)", {12, 11, 24}, {82, 70, 160}, {28, 24, 52}),
@@ -268,6 +268,72 @@ data:extend({
   },
 })
 
+---------------------------------------------------------------- decoratives
+
+-- Rendered by tools/render_magneta_world.py (job decor), cut by
+-- tools/make_magneta_world.py: 8 variations each, shadows baked in. Like every
+-- decorative they never block building; the lakes refuse them (water's mask).
+local specs = require("prototypes.sprites_magneta_world")
+local pebble_rock = data.raw["optimized-decorative"]["small-sand-rock"]
+local walking = pebble_rock and pebble_rock.walking_sound and table.deepcopy(pebble_rock.walking_sound) or nil
+
+--- Patchy noise for one decorative (about -1..1, blobs `scale` tiles wide).
+local function patches(seed, scale)
+  return "multioctave_noise{x = x, y = y, persistence = 0.6, seed0 = map_seed, seed1 = " .. seed
+         .. ", octaves = 3, input_scale = 1/" .. scale .. "}"
+end
+
+local function decorative(name, order, layer, tiles, probability, box)
+  local pictures = {}
+  for i = 1, 8 do
+    local key = string.format("%s-%02d", name, i)
+    local spec = specs[key]
+    if spec then
+      table.insert(pictures, {filename = G .. "decorative/" .. name .. "/" .. key .. ".png", priority = "extra-high",
+                              width = spec.width, height = spec.height, shift = spec.shift, scale = 0.5})
+    end
+  end
+  return {
+    type = "optimized-decorative",
+    name = name,
+    localised_name = {"decorative-name." .. name},
+    order = "z[magneta]-" .. order,
+    collision_box = box or {{-0.3, -0.3}, {0.3, 0.3}},
+    render_layer = layer,
+    walking_sound = walking,
+    autoplace = {order = "z[magneta]-" .. order, probability_expression = probability, tile_restriction = tiles},
+    pictures = pictures,
+  }
+end
+
+data:extend({
+  -- iron filings standing in tufts and arches over buried bits of magnetite
+  decorative("magneta-iron-filings", "a", "decorative", {"magneta-black-sand", "magneta-basalt"},
+             "clamp(0.05 * " .. patches(8811, 14) .. " - 0.005, 0, 0.035)", {{-0.5, -0.5}, {0.5, 0.5}}),
+  -- glossy black pebbles, in loose patches over the dunes
+  decorative("magneta-magnetite-pebbles", "b", "decorative", {"magneta-black-sand"},
+             "clamp(0.12 * " .. patches(8812, 9) .. " - 0.02, 0, 0.08)"),
+  -- the basalt organs crumble: shards over the columns and just around them
+  decorative("magneta-basalt-shards", "c", "decorative", {"magneta-basalt", "magneta-black-sand"},
+             "clamp((magneta_basalt + 0.1) * 0.4, 0, 0.12) * (0.6 + 0.4 * " .. patches(8813, 7) .. ")"),
+  -- a few short columns standing up out of the field
+  decorative("magneta-basalt-columns", "d", "object", {"magneta-basalt"},
+             "clamp(magneta_basalt * 0.06, 0, 0.03) * (" .. patches(8814, 6) .. " > 0)", {{-0.4, -0.4}, {0.4, 0.4}}),
+  -- flakes of mica glittering on the plateaus and the sand
+  decorative("magneta-mica-flakes", "e", "decorative", {"magneta-hematite-rock", "magneta-black-sand"},
+             "clamp(0.08 * " .. patches(8815, 11) .. " - 0.015, 0, 0.045)"),
+  -- little pools of ferrofluid bristling with spikes, near the lake shores
+  decorative("magneta-ferrofluid-puddle", "f", "decorative", {"magneta-black-sand"},
+             "0.025 * clamp((magneta_shore - 0.6) * 2.5, 0, 1) * (" .. patches(8816, 8) .. " > -0.1)",
+             {{-0.5, -0.5}, {0.5, 0.5}}),
+  -- broken bits of lodestone, their own filings on their crowns
+  decorative("magneta-lodestone-chips", "g", "object", {"magneta-black-sand"},
+             "0.004 + 0.008 * magneta_shore"),
+  -- dark red rubble over the hematite plateaus
+  decorative("magneta-hematite-rubble", "h", "decorative", {"magneta-hematite-rock"},
+             "clamp(0.06 + 0.08 * " .. patches(8817, 8) .. ", 0, 0.12)"),
+})
+
 ---------------------------------------------------------------- the planet
 
 local nauvis = data.raw.planet.nauvis
@@ -336,7 +402,7 @@ if aquilo and aquilo.persistent_ambient_sounds then
 end
 
 -- Map: Nauvis' landforms (its lakes become ferrofluid), Magneta's ground,
--- ores and lodestones. No trees, cliffs, decoratives or enemies.
+-- ores, lodestones and decoratives. No trees or cliffs.
 local map = planet.map_gen_settings
 map.cliff_settings = nil
 map.territory_settings = nil
@@ -356,7 +422,16 @@ map.autoplace_settings = {
     ["magneta-ferrofluid-lake"] = {},
     ["magneta-ferrofluid-deep"] = {},
   }},
-  decorative = {settings = {}},
+  decorative = {settings = {
+    ["magneta-iron-filings"] = {},
+    ["magneta-magnetite-pebbles"] = {},
+    ["magneta-basalt-shards"] = {},
+    ["magneta-basalt-columns"] = {},
+    ["magneta-mica-flakes"] = {},
+    ["magneta-ferrofluid-puddle"] = {},
+    ["magneta-lodestone-chips"] = {},
+    ["magneta-hematite-rubble"] = {},
+  }},
   entity = {settings = {
     ["copper-ore"] = {},
     ["magneta-magnetite"] = {},

@@ -161,6 +161,23 @@ local function companion(surface, name, position)
   return entity
 end
 
+-- Ground light at each Relay (it is a linked-container: no light of its own)
+local RELAY_LIGHT = {
+  ["wax-o"] = {color = {1, 0.6, 0.25}, offset = {0, -0.9}},
+  magneta = {color = {0.62, 0.22, 1}, offset = {0, -1.95}},
+}
+
+local function relay_light(entry, planet)
+  if entry.light and entry.light.valid then return end
+  local look = RELAY_LIGHT[planet]
+  if not (look and entry.container and entry.container.valid) then return end
+  entry.light = rendering.draw_light{
+    sprite = "utility/light_medium", scale = 2.5, intensity = 0.8, minimum_darkness = 0.2,
+    color = look.color, target = {entity = entry.container, offset = look.offset},
+    surface = entry.container.surface,
+  }
+end
+
 --- The Relay of a planet: placed once near the landing site, found again if
 --- the state was lost, its look and power interface restored if missing.
 local function ensure_relay(planet)
@@ -168,6 +185,7 @@ local function ensure_relay(planet)
   local entry = root.relays[planet]
   if entry and entry.container and entry.container.valid and entry.skin and entry.skin.valid
      and entry.power and entry.power.valid then
+    relay_light(entry, planet)
     return entry
   end
   if not prototypes.entity[RELAY] then return nil end
@@ -187,7 +205,9 @@ local function ensure_relay(planet)
     container = container,
     skin = companion(surface, SKIN[planet], container.position),
     power = companion(surface, POWER[planet], container.position),
+    light = entry and entry.light,  -- the old entry's light, if its container survived
   }
+  relay_light(entry, planet)
   root.relays[planet] = entry
   root.cap = -1 -- buffers are sized again on the next transfer
   return entry

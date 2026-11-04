@@ -7,6 +7,9 @@ Game assets (raw renders for tools/make_magneta_world.py, in tools/build/raw/):
   icons     magnetite, monazite, mica, ferrofluid icons (--names a,b for some only)
   rocks     the lodestone rock, 4 variations, in Factorio projection (color + shadow)
   planet    Magneta from space, wrapped in its auroral ovals
+  ores      the ore sheets (magnetite, monazite, mica): 8 variations x 8 richness stages, shadows baked
+  decor     every decorative (iron filings, pebbles, basalt, mica flakes, ferrofluid puddles...), one grid
+  tech      the magneta-first-spark technology picture (a lodestone bristling with filings)
 
 Shots:
   dunes     black magnetite dunes under the permanent aurora, basalt organs on the horizon
@@ -1388,7 +1391,725 @@ def job_planet():
     render_to(os.path.join(RAW, "magneta-planet.png"), 160)
 
 
-GAME_JOBS = {"icons": job_icons, "rocks": job_rocks, "planet": job_planet}
+# ---------------------------------------------------------------- the ground in game (ores, decoratives, tech picture)
+#
+# Rendered in Factorio's projection at 64 px per tile, sun from the top left,
+# shadows baked in by a shadow catcher (ore sheets and decoratives are single
+# pictures in Factorio). One scene per job, laid out as a grid of cells that
+# tools/make_magneta_world.py cuts apart.
+
+GROUND_RAW = os.path.join(RAW, "magneta-ground")
+
+
+def ground_world(strength=0.85):
+    """A cool violet-grey dome, teal at the horizon: black metal, mica and
+    ferrofluid reflect the aurora's tones rather than a warm sky."""
+    w = bpy.data.worlds.new("ground-sky")
+    w.use_nodes = True
+    n = Nodes(w)
+    bg = w.node_tree.nodes["Background"]
+    co = n.new("ShaderNodeTexCoord").outputs["Normal"]
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=co)
+    grad = n.ramp(sep.outputs["Z"], [(0.0, (0.05, 0.10, 0.09)), (0.25, (0.20, 0.19, 0.30)),
+                                     (1.0, (0.46, 0.44, 0.56))])
+    n.link(grad, bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = strength
+    bpy.context.scene.world = w
+
+
+def ground_lights(sun_strength=3.4):
+    c.sun(sun_strength, (0.7, -0.25, -0.7), (1.0, 0.95, 0.9), softness=3)
+    fill = bpy.data.lights.new("fill", "SUN")
+    fill.energy = 0.55
+    fill.color = (0.62, 0.45, 1.0)
+    fill.use_shadow = False
+    fobj = c.link(bpy.data.objects.new("sun-fill", fill))
+    fobj.rotation_euler = Vector((-0.6, 0.5, -0.5)).normalized().to_track_quat("-Z", "Y").to_euler()
+
+
+def shadow_catcher(half_w, half_h):
+    me = bpy.data.meshes.new("catcher")
+    me.from_pydata([(-half_w, -half_h, 0), (half_w, -half_h, 0), (half_w, half_h, 0), (-half_w, half_h, 0)], [],
+                   [(0, 1, 2, 3)])
+    obj = c.link(bpy.data.objects.new("catcher", me))
+    obj.is_shadow_catcher = True
+    return obj
+
+
+def ground_render(path, tiles, samples=128):
+    """Square picture `tiles` wide centred on the origin, shadows baked."""
+    shadow_catcher(tiles, tiles)
+    ground_world()
+    ground_lights()
+    c.stretch_all()
+    c.factorio_camera(tiles, (tiles * PX_PER_TILE, tiles * PX_PER_TILE), centre=(0, 0))
+    render_to(path, samples)
+
+
+# ---------------------------------------------------------------- geometry helpers
+
+def bm_template(bm):
+    bm.verts.index_update()
+    verts = np.array([v.co[:] for v in bm.verts], dtype=np.float64)
+    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return verts, faces
+
+
+def mat4(pos, R=None, scale=(1, 1, 1)):
+    m = np.eye(4)
+    m[:3, :3] = (np.eye(3) if R is None else R) @ np.diag(scale)
+    m[:3, 3] = pos
+    return m
+
+
+def rot_z(a):
+    return np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+
+
+def rot_x(a):
+    return np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+
+
+def rot_y(a):
+    return np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+
+
+def random_rotation(nr):
+    u1, u2, u3 = nr.random(3)
+    x, y = math.sqrt(1 - u1) * math.sin(2 * math.pi * u2), math.sqrt(1 - u1) * math.cos(2 * math.pi * u2)
+    z, w = math.sqrt(u1) * math.sin(2 * math.pi * u3), math.sqrt(u1) * math.cos(2 * math.pi * u3)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def tilted(nr, max_tilt):
+    """A random yaw and a tilt of at most `max_tilt` radians."""
+    return rot_z(nr.uniform(0, 2 * math.pi)) @ rot_x(nr.uniform(-max_tilt, max_tilt)) @ rot_y(
+        nr.uniform(-max_tilt, max_tilt))
+
+
+def instances_mi(name, template, transforms, mats, face_mats=None, smooth=False):
+    """Copies a template (verts, faces) with one 4x4 transform per copy; one
+    mesh, several materials (face_mats: material index per template face)."""
+    tv, tf = template
+    transforms = np.asarray(transforms)
+    if len(transforms) == 0:
+        return None
+    tv1 = np.concatenate([tv, np.ones((len(tv), 1))], 1)
+    verts = np.einsum("nij,vj->nvi", transforms, tv1)[..., :3].reshape(-1, 3)
+    offsets = np.arange(len(transforms)) * len(tv)
+    faces = [[i + int(o) for i in f] for o in offsets for f in tf]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts.astype(np.float32).tolist(), [], faces)
+    for m in mats:
+        me.materials.append(m)
+    if face_mats is not None:
+        idx = np.tile(np.asarray(face_mats, np.int32), len(transforms))
+        me.polygons.foreach_set("material_index", idx)
+    if smooth:
+        me.shade_smooth()
+    return c.link(bpy.data.objects.new(name, me))
+
+
+def octa_template(bevel=0.07):
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+    for a, b_, cc in ((0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)):
+        bm.faces.new((vs[a], vs[b_], vs[cc]))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=1, affect="EDGES")
+    return bm_template(bm)
+
+
+def grain_template(seed, subdiv=1, rough=0.28):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    off = Vector((seed * 1.9, seed * 0.7, seed * 2.9))
+    for v in bm.verts:
+        v.co *= 1 + rough * noise.noise(v.co * 1.4 + off)
+    return bm_template(bm)
+
+
+def chip_template(seed, squash=0.55):
+    """An angular broken stone: few facets, flattened."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
+    off = Vector((seed * 2.3, seed * 1.1, seed * 0.4))
+    for v in bm.verts:
+        v.co *= 1 + 0.45 * noise.noise(v.co * 0.9 + off)
+        v.co.z = v.co.z * squash
+    return bm_template(bm)
+
+
+def hex_prism_template():
+    """Unit hexagonal prism, z from 0 to 1; faces: 6 sides (0), top (1), bottom (0)."""
+    ang = [math.radians(30 + 60 * i) for i in range(6)]
+    tv = [(math.cos(a), math.sin(a), 0.0) for a in ang] + [(math.cos(a), math.sin(a), 1.0) for a in ang]
+    tf = [[i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i] for i in range(6)] + [list(range(6, 12)), list(range(5, -1, -1))]
+    return (np.asarray(tv), tf), [0] * 6 + [1, 0]
+
+
+def sheet_template(seed):
+    """A chipped pseudo-hexagonal mica sheet, radius 1, z from 0 to 1;
+    faces: top and bottom (0), edges (1)."""
+    rng = random.Random(seed)
+    pts = []
+    for i in range(6):
+        for k in range(3):
+            a = math.radians(60 * i + 20 * k + rng.uniform(-4, 4))
+            r = (1.0 if k == 0 else 0.93) * rng.uniform(0.86, 1.05)
+            pts.append((r * math.cos(a), r * math.sin(a)))
+    n = len(pts)
+    tv = [(x, y, 0.0) for x, y in pts] + [(x, y, 1.0) for x, y in pts]
+    tf = [list(range(n - 1, -1, -1)), list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i]
+                                                                 for i in range(n)]
+    return (np.asarray(tv), tf), [0, 0] + [1] * n
+
+
+def spike_cone_template(seg=8, rings=5):
+    tv, tf = spike_template(seg, rings)
+    return np.asarray(tv, dtype=np.float64), [list(f) for f in tf]
+
+
+def scatter(rng, count, radius, sizes, gap=1.0, squash=0.85, centre=(0.0, 0.0), tries=3000):
+    """Non-overlapping discs (x, y, size) in an ellipse: the pieces of a pile."""
+    pts = []
+    for _ in range(tries):
+        if len(pts) >= count:
+            break
+        r = radius * math.sqrt(rng.random())
+        a = rng.uniform(0, 2 * math.pi)
+        x, y = centre[0] + r * math.cos(a), centre[1] + r * math.sin(a) * squash
+        s = rng.uniform(*sizes)
+        if all(math.hypot(x - px, y - py) > (s + ps) * gap for px, py, ps in pts):
+            pts.append((x, y, s))
+    return pts
+
+
+# ---------------------------------------------------------------- materials (game scale: 1 m = 1 tile)
+
+def magnetite_game():
+    m, n, b = new_material("magnetite-game")
+    co = obj_coords(n)
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=30.0, Detail=4.0)
+    n.link(n.mix(grain.outputs["Fac"], (0.15, 0.155, 0.18), (0.26, 0.265, 0.30)), b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.92
+    n.link(n.mixf(grain.outputs["Fac"], 0.16, 0.3), b.inputs["Roughness"])
+    wave = n.new("ShaderNodeTexWave", Vector=co, Scale=60.0, Distortion=2.0, Detail=1.0)
+    bump = n.new("ShaderNodeBump", Height=wave.outputs["Fac"], Strength=0.1, Distance=0.002)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def magnetite_grit():
+    m, n, b = new_material("magnetite-grit")
+    b.inputs["Base Color"].default_value = (0.055, 0.055, 0.065, 1)
+    b.inputs["Metallic"].default_value = 0.7
+    b.inputs["Roughness"].default_value = 0.4
+    return m
+
+
+def plain_mat(name, colour, rough=0.5, metallic=0.0, coat=0.0, sss=0.0, glints=0.0):
+    m, n, b = new_material(name)
+    co = obj_coords(n)
+    v = n.new("ShaderNodeTexNoise", Vector=co, Scale=25.0, Detail=3.0)
+    dark = tuple(x * 0.75 for x in colour)
+    n.link(n.mix(v.outputs["Fac"], dark, colour), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Coat Weight"].default_value = coat
+    b.inputs["Coat Roughness"].default_value = 0.08
+    if sss:
+        b.inputs["Subsurface Weight"].default_value = sss
+        b.inputs["Subsurface Radius"].default_value = (0.4, 0.18, 0.06)
+        b.inputs["Subsurface Scale"].default_value = 0.01
+    if glints:
+        spec = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=90.0)
+        ss = n.new("ShaderNodeSeparateColor", Color=spec.outputs["Color"])
+        g = n.math("GREATER_THAN", ss.outputs[0], 1 - glints)
+        n.link(n.mixf(g, metallic, 1.0), b.inputs["Metallic"])
+        n.link(n.mixf(g, rough, 0.12), b.inputs["Roughness"])
+    return m
+
+
+def mica_face(bronze=False):
+    m, n, b = new_material("mica-face-bronze" if bronze else "mica-face")
+    co = obj_coords(n)
+    v = n.new("ShaderNodeTexNoise", Vector=co, Scale=12.0, Detail=3.0)
+    lo, hi = ((0.50, 0.38, 0.24), (0.76, 0.62, 0.44)) if bronze else ((0.62, 0.60, 0.56), (0.86, 0.85, 0.82))
+    n.link(n.mix(v.outputs["Fac"], lo, hi), b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.45
+    b.inputs["Roughness"].default_value = 0.22
+    b.inputs["Coat Weight"].default_value = 0.7
+    b.inputs["Coat Roughness"].default_value = 0.05
+    sparkle = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=160.0)
+    bump = n.new("ShaderNodeBump", Height=sparkle.outputs["Distance"], Strength=0.12, Distance=0.001)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def mica_edge():
+    return plain_mat("mica-edge", (0.34, 0.24, 0.13), rough=0.45, metallic=0.4)
+
+
+def steel_filings(colour=(0.56, 0.56, 0.62), rough=0.3):
+    m, n, b = new_material("filings-game")
+    b.inputs["Base Color"].default_value = (*colour, 1)
+    b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Roughness"].default_value = rough
+    return m
+
+
+def ferrofluid_game():
+    """Ferrofluid in game: a dark violet chrome mirror (a plain black
+    dielectric reads as a hole from Factorio's 45 degrees)."""
+    m, n, b = new_material("ferrofluid-game")
+    b.inputs["Base Color"].default_value = (0.21, 0.18, 0.30, 1)
+    b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Roughness"].default_value = 0.06
+    return m
+
+
+def basalt_game(top=False):
+    colour = (0.13, 0.135, 0.155) if top else (0.085, 0.088, 0.10)
+    return plain_mat("basalt-top" if top else "basalt-game", colour, rough=0.6 if top else 0.5, metallic=0.1,
+                     glints=0.04)
+
+
+def hematite_game():
+    return plain_mat("hematite-game", (0.17, 0.045, 0.03), rough=0.55, metallic=0.2, glints=0.1)
+
+
+# ---------------------------------------------------------------- ore piles
+
+def pile_size(stage):
+    """Richness of a stage: 1 for the richest (row 0), 0 for the poorest (row 7)."""
+    return 1.0 - stage / 7.0
+
+
+def magnetite_pile(cx, cy, rng, nr, s, acc):
+    pieces = scatter(rng, int(round(2 + 12 * s ** 1.2)), 0.36 + 0.36 * s, (0.075 + 0.04 * s, 0.13 + 0.08 * s),
+                     gap=0.85, centre=(cx - 0.06, cy + 0.04))
+    for x, y, size in pieces:
+        k = 1 if rng.random() < 0.55 else rng.randint(2, 3)  # single crystals and twins
+        for i in range(k):
+            sz = size * (1.0 if i == 0 else rng.uniform(0.5, 0.8))
+            off = np.zeros(3) if i == 0 else np.append(nr.normal(0, size * 0.45, 2), 0)
+            stretch = (1.0, 1.0, rng.uniform(0.85, 1.35))
+            z = sz * rng.uniform(0.05, 0.4)
+            acc["crystal"].append(mat4((x + off[0], y + off[1], z), random_rotation(nr), np.array(stretch) * sz))
+    # black grit and tiny crystals around the pile
+    for x, y, size in scatter(rng, int(30 + 110 * s), 0.5 + 0.38 * s, (0.012, 0.028), gap=0.6,
+                              centre=(cx - 0.06, cy + 0.04)):
+        acc["grit" if rng.random() < 0.6 else "crystal"].append(mat4((x, y, 0.0), random_rotation(nr), (size,) * 3))
+
+
+def monazite_pile(cx, cy, rng, nr, s, acc):
+    mounds = scatter(rng, int(round(2 + 11 * s ** 1.2)), 0.34 + 0.36 * s, (0.07 + 0.04 * s, 0.12 + 0.08 * s),
+                     gap=0.5, centre=(cx - 0.06, cy + 0.04))
+    shades = ["dark", "dark", "mid", "mid", "mid", "honey"]
+    for x, y, r in mounds:
+        peak = r * rng.uniform(0.55, 0.85)
+        sx, sy = rng.uniform(0.75, 1.25), rng.uniform(0.75, 1.25)  # heaps are not round
+        for _ in range(int(55 * (r / 0.12) ** 2)):
+            rr = r * math.sqrt(rng.random())
+            a = rng.uniform(0, 2 * math.pi)
+            z = peak * (1 - (rr / r) ** 1.6) * rng.uniform(0.7, 1.0)
+            rr *= 1 + 0.25 * math.sin(3 * a + r * 40)
+            g = rng.uniform(0.014, 0.028)
+            acc[rng.choice(shades)].append(mat4((x + rr * math.cos(a) * sx, y + rr * math.sin(a) * sy, z - g * 0.3),
+                                                random_rotation(nr), (g, g, g * 0.8)))
+        if rng.random() < 0.25 + 0.3 * s:  # a small honey crystal on top
+            L = rng.uniform(0.05, 0.09)
+            R = rot_z(rng.uniform(0, 6.3)) @ rot_x(rng.uniform(0.6, 1.3))
+            acc["prism"].append(mat4((x, y, peak * 0.6), R, (0.022, 0.016, L)))
+    for x, y, g in scatter(rng, int(60 + 160 * s), 0.5 + 0.38 * s, (0.011, 0.022), gap=0.5,
+                           centre=(cx - 0.06, cy + 0.04)):
+        acc[rng.choice(shades)].append(mat4((x, y, 0.0), random_rotation(nr), (g, g, g * 0.8)))
+
+
+def mica_book(x, y, r, rng, nr, acc, standing):
+    """A book of mica: thin sheets stacked along the local z, splayed a little
+    like pages, tilted up out of the sand so their edges show."""
+    if standing:
+        tilt = rng.uniform(0.5, 1.2)
+        R = rot_z(rng.uniform(0, 2 * math.pi)) @ rot_x(tilt)
+        z0 = -r * math.sin(tilt) * rng.uniform(0.1, 0.35)
+    else:
+        R = tilted(nr, 0.3)
+        z0 = 0.0
+    t = 0.0
+    splay = rng.uniform(0.02, 0.07)
+    hinge = rng.uniform(0, 2 * math.pi)
+    tone = rng.randint(0, 1)
+    for k in range(rng.randint(5, 10)):
+        th = rng.uniform(0.006, 0.01)
+        rk = r * (1 - 0.035 * k) * rng.uniform(0.92, 1.04)
+        local = mat4((0, 0, t), rot_z(hinge) @ rot_x(splay * k) @ rot_z(-hinge + rng.uniform(-0.2, 0.2)),
+                     (rk, rk, th))
+        acc["sheet%d" % (tone * 2 + rng.randint(0, 1))].append(mat4((x, y, z0), R) @ local)
+        t += th * 1.15
+
+
+def mica_pile(cx, cy, rng, nr, s, acc):
+    books = scatter(rng, int(round(2 + 8 * s ** 1.2)), 0.36 + 0.34 * s, (0.09 + 0.03 * s, 0.14 + 0.08 * s),
+                    gap=0.9, centre=(cx - 0.06, cy + 0.04))
+    for x, y, r in books:
+        mica_book(x, y, r, rng, nr, acc, rng.random() < 0.7)
+    for x, y, r in scatter(rng, int(12 + 40 * s), 0.5 + 0.36 * s, (0.012, 0.028), gap=0.8,
+                           centre=(cx - 0.06, cy + 0.04)):
+        acc["sheet%d" % rng.randint(0, 3)].append(mat4((x, y, 0.0), tilted(nr, 0.5), (r, r, 0.006)))
+
+
+def job_ores():
+    """The three ore sheets: 8 variations (columns) x 8 richness stages (rows,
+    richest on top), 2 x 2 tiles per cell, as Factorio's own ores."""
+    for ore in ("magneta-magnetite", "magneta-monazite", "magneta-mica"):
+        fresh()
+        rng = random.Random({"magneta-magnetite": 11, "magneta-monazite": 22, "magneta-mica": 33}[ore])
+        nr = np.random.default_rng(rng.randint(0, 10 ** 6))
+        acc = {}
+        if ore == "magneta-magnetite":
+            acc = {"crystal": [], "grit": []}
+            build = magnetite_pile
+        elif ore == "magneta-monazite":
+            acc = {"dark": [], "mid": [], "honey": [], "prism": []}
+            build = monazite_pile
+        else:
+            acc = {"sheet0": [], "sheet1": [], "sheet2": [], "sheet3": []}
+            build = mica_pile
+        for row in range(8):
+            for col in range(8):
+                build(2 * col - 7, 7 - 2 * row, rng, nr, pile_size(row), acc)
+        if ore == "magneta-magnetite":
+            octa = octa_template()
+            instances_mi("crystals", octa, acc["crystal"], [magnetite_game()])
+            instances_mi("grit", grain_template(3, rough=0.35), acc["grit"], [magnetite_grit()])
+        elif ore == "magneta-monazite":
+            colours = {"dark": (0.17, 0.065, 0.035), "mid": (0.30, 0.13, 0.055), "honey": (0.58, 0.36, 0.12)}
+            for k, (key, colour) in enumerate(colours.items()):
+                mat = plain_mat("monazite-" + key, colour, rough=0.32, coat=0.5, sss=0.3)
+                instances_mi("grains-" + key, grain_template(k + 5), acc[key], [mat])
+            prism_t, _ = hex_prism_template()
+            instances_mi("prisms", prism_t, acc["prism"],
+                         [plain_mat("monazite-crystal", (0.78, 0.50, 0.16), rough=0.15, coat=0.8, sss=0.5)])
+        else:
+            faces, edge = [mica_face(), mica_face(True)], mica_edge()
+            for k in range(4):
+                tpl, fm = sheet_template(40 + k)
+                instances_mi("sheets-%d" % k, tpl, acc["sheet%d" % k], [faces[k // 2], edge], fm)
+        ground_render(os.path.join(GROUND_RAW, "ores", ore + ".png"), 16, samples=160)
+
+
+# ---------------------------------------------------------------- decoratives
+
+DECOR_CELL = 4      # tiles per cell
+DECOR_COLS = 8      # variations per family
+
+
+def poles_field(p, poles):
+    """Field of magnetic charges [(position, charge)] at points p (N, 3)."""
+    B = np.zeros_like(p)
+    for pos, q in poles:
+        d = p - np.asarray(pos)
+        B += q * d / (np.linalg.norm(d, axis=1, keepdims=True) ** 3 + 1e-9)
+    return B
+
+
+def trace_filings(poles, nr, lines=18, polars=4, step=0.012, max_steps=90, reach=0.5, keep=0.7,
+                  length=(0.03, 0.055), start=0.035):
+    """Filings standing along the field lines that leave every north pole."""
+    centres, tangents = [], []
+    for pos, q in poles:
+        if q <= 0:
+            continue
+        pos = np.asarray(pos, float)
+        dirs = []
+        for j, alpha in enumerate(np.linspace(0.15, 1.45, polars)):
+            for k in range(lines):
+                phi = 2 * math.pi * (k + 0.5 * (j % 2) + nr.uniform(-0.25, 0.25)) / lines
+                dirs.append((math.sin(alpha) * math.cos(phi), math.sin(alpha) * math.sin(phi), math.cos(alpha)))
+        p = pos + np.asarray(dirs) * start
+        alive = np.ones(len(p), bool)
+        for _ in range(max_steps):
+            B = poles_field(p, poles)
+            t = B / (np.linalg.norm(B, axis=1, keepdims=True) + 1e-12)
+            pick = alive & (nr.random(len(p)) < keep)
+            centres.append(p[pick] + nr.normal(0, 0.004, (int(pick.sum()), 3)))
+            tangents.append(t[pick] + nr.normal(0, 0.15, (int(pick.sum()), 3)))
+            p = p + t * step
+            # lines start under the sand: they die only when they come back down into it
+            alive &= ~((p[:, 2] < 0.004) & (t[:, 2] < 0)) & (np.linalg.norm(p - pos, axis=1) < reach)
+            for other, q2 in poles:
+                if q2 < 0:
+                    alive &= np.linalg.norm(p - np.asarray(other), axis=1) > start
+            if not alive.any():
+                break
+    centres, tangents = np.concatenate(centres), np.concatenate(tangents)
+    return centres, tangents, nr.uniform(*length, len(centres))
+
+
+def ground_filings(poles, centre, nr, count, spread):
+    """Filings lying on the sand in the field-line pattern of the buried poles."""
+    p = np.concatenate([np.asarray(centre)[None, :2] + nr.normal(0, spread, (count, 2)), np.full((count, 1), 0.006)], 1)
+    B = poles_field(p + np.array([0, 0, 0.02]), poles)
+    B[:, 2] = np.abs(B[:, 2]) * 0.25
+    return p, B, nr.uniform(0.03, 0.05, count)
+
+
+def deco_filings(cx, cy, rng, nr, k, mats):
+    kind = ["pole", "dipole", "dipole", "chain", "pole", "dipole", "chain", "dipole"][k]
+    depth = -0.05
+    if kind == "pole":
+        poles = [((cx, cy, depth), 1.0), ((cx, cy, -1.2), -1.0)]
+        reach, spread = rng.uniform(0.16, 0.26), 0.14
+    elif kind == "dipole":
+        d, a = rng.uniform(0.35, 0.7), rng.uniform(0, math.pi)
+        dx, dy = math.cos(a) * d / 2, math.sin(a) * d / 2 * 0.8
+        poles = [((cx - dx, cy - dy, depth), 1.0), ((cx + dx, cy + dy, depth), -1.0)]
+        reach, spread = d * 0.95, d * 0.45
+    else:
+        a = rng.uniform(0, math.pi)
+        d = rng.uniform(0.3, 0.42)
+        poles = [((cx + math.cos(a) * d * i, cy + math.sin(a) * d * i * 0.8, depth), (-1.0) ** i) for i in (-1, 0, 1)]
+        reach, spread = d * 1.1, d * 0.75
+    c1, t1, l1 = trace_filings(poles, nr, lines=14, reach=reach, keep=0.4)
+    c2, t2, l2 = ground_filings(poles, (cx, cy), nr, int(300 * (spread / 0.25) ** 2), spread)
+    filings_mesh("filings", np.concatenate([c1, c2]), np.concatenate([t1, t2]), np.concatenate([l1, l2]),
+                 mats["filings"], width=0.0085)
+
+
+def deco_pebbles(cx, cy, rng, nr, k, mats):
+    radius = rng.uniform(0.12, 0.38)
+    for x, y, s in scatter(rng, rng.randint(3, 10), radius, (0.04, 0.09), gap=1.05, centre=(cx, cy)):
+        lumpy("pebble", (x, y, s * 0.15), s, mats["pebble"], rng.randint(0, 999), squash=rng.uniform(0.5, 0.75),
+              rough=0.35, subdiv=2)
+
+
+def deco_basalt_shards(cx, cy, rng, nr, k, mats, acc):
+    for x, y, s in scatter(rng, rng.randint(2, 7), rng.uniform(0.2, 0.45), (0.05, 0.13), gap=1.0, centre=(cx, cy)):
+        if rng.random() < 0.35:  # a broken column lying down
+            L = rng.uniform(1.6, 3.0) * s
+            R = rot_z(rng.uniform(0, 6.3)) @ rot_y(math.pi / 2 + rng.uniform(-0.15, 0.15))
+            acc["prism"].append(mat4((x, y, s * 0.55), R @ rot_z(rng.uniform(0, 1)), (s * 0.6, s * 0.6, L)) @ mat4(
+                (0, 0, -0.5)))
+        else:
+            acc["chip%d" % rng.randint(0, 2)].append(mat4((x, y, s * 0.1), tilted(nr, 0.3),
+                                                          (s * rng.uniform(0.8, 1.3), s * rng.uniform(0.6, 1.0), s)))
+
+
+def deco_basalt_columns(cx, cy, rng, nr, k, mats, acc):
+    r = rng.uniform(0.09, 0.13)
+    pitch = r * math.sqrt(3) * 1.04
+    slots = [(0, 0)]
+    for ring in range(1, 3):
+        for i in range(6 * ring):
+            a = math.radians(60 * (i // ring)) + math.radians(30)
+            slots.append((ring * pitch * math.cos(a + 0.5 * (i % ring)), ring * pitch * math.sin(a + 0.5 * (i % ring))))
+    n = [1, 2, 3, 4, 5, 6, 3, 7][k]
+    hmax = rng.uniform(0.3, 0.6)
+    for i, (x, y) in enumerate(slots[:n]):
+        h = hmax * (1 - 0.13 * i) * rng.uniform(0.75, 1.05)
+        acc["column"].append(mat4((cx + x, cy + y * 0.9, -0.05), tilted(nr, 0.05), (r * 0.98, r * 0.98, h)))
+    for x, y, s in scatter(rng, rng.randint(1, 4), 0.35, (0.03, 0.06), centre=(cx + 0.05, cy - 0.12)):
+        acc["chip%d" % rng.randint(0, 2)].append(mat4((x, y, 0.0), tilted(nr, 0.4), (s, s * 0.8, s * 0.7)))
+
+
+def deco_mica_flakes(cx, cy, rng, nr, k, mats, acc):
+    for x, y, r in scatter(rng, rng.randint(4, 12), rng.uniform(0.18, 0.4), (0.025, 0.07), gap=0.9, centre=(cx, cy)):
+        acc["sheet%d" % rng.randint(0, 3)].append(mat4((x, y, 0.0), tilted(nr, 0.35), (r, r, 0.006)))
+    if k % 3 == 0:
+        mica_book(cx + 0.05, cy, rng.uniform(0.06, 0.09), rng, nr, acc, True)
+
+
+def deco_puddle(cx, cy, rng, nr, k, mats):
+    """A little pool of ferrofluid with Rosensweig spikes where the field is strongest."""
+    R = rng.uniform(0.2, 0.42)
+    rr, aa = np.meshgrid(np.linspace(0, 1.0, 26), np.linspace(0, 2 * math.pi, 65)[:-1])
+    seed = rng.uniform(0, 100)
+    edge = np.array([1 + 0.22 * noise.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, seed)))
+                     + 0.1 * noise.noise(Vector((math.cos(a) * 3.1, math.sin(a) * 3.1, seed + 9))) for a in aa[:, 0]])
+    rad = rr * R * edge[:, None]
+    zz = 0.014 * np.sqrt(np.clip(1 - rr ** 2, 0, 1)) + 0.002
+    verts = np.stack([cx + rad * np.cos(aa), cy + rad * np.sin(aa) * 0.9, zz], -1).reshape(-1, 3)
+    na, nrad = rr.shape
+    idx = np.arange(na * nrad).reshape(na, nrad)
+    nxt = np.roll(idx, -1, axis=0)
+    faces = np.stack([idx[:, :-1].ravel(), idx[:, 1:].ravel(), nxt[:, 1:].ravel(), nxt[:, :-1].ravel()], -1)
+    mesh_from_arrays("puddle", verts, faces, mats["ferro"])
+    pitch = rng.uniform(0.05, 0.065)
+    peak = rng.uniform(0.08, 0.13) * (R / 0.3)
+    core = R * rng.uniform(0.45, 0.65)
+    transforms = []
+    for j in range(-12, 13):
+        for i in range(-12, 13):
+            x = (i + 0.5 * (j % 2)) * pitch
+            y = j * pitch * math.sqrt(3) / 2
+            d = math.hypot(x, y) / core
+            if d > 1:
+                continue
+            h = peak * math.exp(-d * d * 2.0) * rng.uniform(0.85, 1.1)
+            if h > 0.012:
+                transforms.append(mat4((cx + x, cy + y * 0.9, 0.012), rot_z(rng.uniform(0, 6)),
+                                       (pitch * 0.48, pitch * 0.48, h)))
+    instances_mi("spikes", spike_cone_template(), transforms, [mats["ferro"]], smooth=True)
+
+
+def deco_lodestone_chips(cx, cy, rng, nr, k, mats):
+    for i, (x, y, s) in enumerate(scatter(rng, 1 if k < 4 else rng.randint(2, 3), 0.28, (0.13, 0.22), gap=1.2,
+                                          centre=(cx, cy))):
+        h = s * rng.uniform(0.9, 1.5)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        off = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
+        for v in bm.verts:
+            v.co *= 1 + noise.noise(v.co * 1.1 + off) * 0.28
+            v.co.x *= s
+            v.co.y *= s * 0.85
+            v.co.z = (max(v.co.z, -0.2) + 0.2) / 1.2 * h
+        obj = c.mesh_object("chip", bm, mats["lodestone"], smooth=False)
+        obj.location = (x, y, -0.02)
+        north = np.array([x, y, h * 0.8])
+        cs, ts, ls = trace_filings([(north, 1.0), ((x, y, -h * 1.6), -1.0)], nr, lines=14, polars=3, step=0.01,
+                                   reach=h * 0.7, keep=0.6, length=(0.025, 0.045), start=h * 0.22)
+        filings_mesh("chip-filings", cs, ts, ls, mats["filings"], width=0.008)
+
+
+def deco_hematite(cx, cy, rng, nr, k, mats, acc):
+    for x, y, s in scatter(rng, rng.randint(3, 8), rng.uniform(0.2, 0.42), (0.04, 0.12), gap=1.0, centre=(cx, cy)):
+        acc["hem%d" % rng.randint(0, 2)].append(mat4((x, y, 0.0), tilted(nr, 0.2),
+                                                     (s * rng.uniform(0.9, 1.4), s, s * rng.uniform(0.4, 0.7))))
+
+
+# family name, builder, uses the instancing accumulator
+DECORATIVES = [
+    ("magneta-iron-filings", deco_filings, False),
+    ("magneta-magnetite-pebbles", deco_pebbles, False),
+    ("magneta-basalt-shards", deco_basalt_shards, True),
+    ("magneta-basalt-columns", deco_basalt_columns, True),
+    ("magneta-mica-flakes", deco_mica_flakes, True),
+    ("magneta-ferrofluid-puddle", deco_puddle, False),
+    ("magneta-lodestone-chips", deco_lodestone_chips, False),
+    ("magneta-hematite-rubble", deco_hematite, True),
+]
+
+
+def job_decor():
+    """Every decorative in one picture: a row per family, a column per
+    variation, DECOR_CELL tiles per cell."""
+    fresh()
+    mats = {"filings": steel_filings((0.36, 0.36, 0.41), 0.34),
+            "pebble": plain_mat("pebble", (0.11, 0.11, 0.13), rough=0.16, metallic=0.8),
+            "ferro": ferrofluid_game(), "lodestone": rock_material()}
+    acc = {key: [] for key in ("prism", "column", "chip0", "chip1", "chip2", "sheet0", "sheet1", "sheet2", "sheet3",
+                               "hem0", "hem1", "hem2")}
+    acc_kind = {}
+    rows = len(DECORATIVES)
+    half = DECOR_COLS * DECOR_CELL / 2
+    for row, (name, build, instanced) in enumerate(DECORATIVES):
+        rng = random.Random(1000 + row)
+        nr = np.random.default_rng(2000 + row)
+        for col in range(DECOR_COLS):
+            cx = -half + DECOR_CELL * (col + 0.5)
+            cy = half - DECOR_CELL * (row + 0.5)
+            if instanced:
+                build(cx, cy, rng, nr, col, mats, acc)
+            else:
+                build(cx, cy, rng, nr, col, mats)
+        acc_kind[name] = row
+    prism_t, prism_fm = hex_prism_template()
+    basalt_side, basalt_top = basalt_game(), basalt_game(True)
+    instances_mi("prisms", prism_t, acc["prism"], [basalt_side, basalt_top], prism_fm)
+    instances_mi("columns", prism_t, acc["column"], [basalt_side, basalt_top], prism_fm)
+    for k in range(3):
+        instances_mi("chips-%d" % k, chip_template(70 + k), acc["chip%d" % k], [basalt_side])
+        instances_mi("hem-%d" % k, chip_template(80 + k, squash=0.5), acc["hem%d" % k], [hematite_game()])
+    faces, edge = [mica_face(), mica_face(True)], mica_edge()
+    for k in range(4):
+        tpl, fm = sheet_template(40 + k)
+        instances_mi("sheets-%d" % k, tpl, acc["sheet%d" % k], [faces[k // 2], edge], fm)
+    assert rows * DECOR_CELL <= DECOR_COLS * DECOR_CELL
+    ground_render(os.path.join(GROUND_RAW, "decoratives.png"), DECOR_COLS * DECOR_CELL, samples=160)
+
+
+# ---------------------------------------------------------------- technology picture
+
+def spark_curve(points, thick, mat):
+    cu = bpy.data.curves.new("spark", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = thick
+    cu.bevel_resolution = 2
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(points) - 1)
+    for p, co in zip(sp.points, points):
+        p.co = (*co, 1)
+    obj = c.link(bpy.data.objects.new("spark", cu))
+    obj.data.materials.append(mat)
+    obj.visible_shadow = False
+    return obj
+
+
+def emission_mat(name, colour, strength):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nodes = m.node_tree.nodes
+    nodes.remove(nodes["Principled BSDF"])
+    em = nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*colour, 1)
+    em.inputs["Strength"].default_value = strength
+    m.node_tree.links.new(em.outputs[0], nodes["Material Output"].inputs["Surface"])
+    return m
+
+
+def job_tech():
+    """magneta-first-spark: a lodestone, iron filings bristling along its
+    field lines into a crown, a violet spark leaping between two tufts."""
+    fresh()
+    rng = random.Random(7)
+    nr = np.random.default_rng(7)
+    w, d, h = 0.62, 0.52, 0.95
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    off = Vector((3.1, 7.7, 1.3))
+    for v in bm.verts:
+        p = v.co.copy()
+        v.co = p * (1 + noise.noise(p * 1.1 + off) * 0.3 + noise.noise(p * 2.7 + off) * 0.08)
+        z = max(v.co.z, -0.2)
+        v.co.x *= w * (1 - 0.2 * max(z, 0))
+        v.co.y *= d * (1 - 0.2 * max(z, 0))
+        v.co.z = (z + 0.2) / 1.2 * h
+    c.mesh_object("lodestone", bm, rock_material(), smooth=False)
+    filings = steel_filings()
+    # a short magnet inside the stone: the lines leave its crown and arc down to the sand around its foot
+    north, south = np.array([0.0, 0.0, h * 0.72]), np.array([0.0, 0.0, h * 0.05])
+    cs, ts, ls = trace_filings([(north, 1.0), (south, -1.0)], nr, lines=30, polars=5, step=0.018, max_steps=200,
+                               reach=1.25, keep=0.75, length=(0.05, 0.08), start=h * 0.3)
+    # filings lying on the ground in a ring around the foot
+    gc, gt, gl = ground_filings([(north, 1.0), (south, -1.0)], (0, 0), nr, 1400, 0.6)
+    rad = np.hypot(gc[:, 0] / w, gc[:, 1] / d)
+    ring = (rad > 1.05) & (np.hypot(gc[:, 0], gc[:, 1]) < 1.15)
+    filings_mesh("filings", np.concatenate([cs, gc[ring]]), np.concatenate([ts, gt[ring]]),
+                 np.concatenate([ls, gl[ring] * 1.6]), filings, width=0.014)
+    # the first spark: between two tufts of the crown
+    a, b = Vector((-0.2, -0.15, h * 1.25)), Vector((0.22, -0.1, h * 1.22))
+    pts = []
+    for i in range(13):
+        t = i / 12
+        s = math.sin(math.pi * t)
+        p = a + (b - a) * t + Vector((0, 0, 0.12 * s))
+        p += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.035 * s
+        pts.append(tuple(p))
+    spark_curve(pts, 0.012, emission_mat("spark", (0.62, 0.3, 1.0), 6))
+    spark_curve(pts, 0.004, emission_mat("spark-core", (0.95, 0.85, 1.0), 14))
+    c.point(tuple((a + b) / 2 + Vector((0, 0, 0.1))), 12, colour=(0.62, 0.3, 1.0), radius=0.1)
+    c.world(False)
+    c.sun(3.5, (0.6, 0.35, -0.75), (1.0, 0.92, 0.82))
+    frame_and_render(os.path.join(GROUND_RAW, "tech", "magneta-first-spark.png"), pixels=512, samples=128)
+
+
+GAME_JOBS = {"icons": job_icons, "rocks": job_rocks, "planet": job_planet,
+             "ores": job_ores, "decor": job_decor, "tech": job_tech}
 
 
 def main():

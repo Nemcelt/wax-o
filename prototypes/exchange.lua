@@ -405,8 +405,28 @@ do
   end
 end
 
--- Two electric machines built from Magneta parts, with the graphics of the
--- burner ones, tinted.
+-- Two electric machines built from Magneta parts. Their own models
+-- (tools/make_twin_machines.py: static body, 16-frame glow sheet); the tinted
+-- burner graphics stay as a fallback if the sprites are missing.
+local TWIN_FRAMES = 16
+local function twin_machine_graphics(name, light)
+  local glow_spec = lib.sprites[name .. "-glow-animation"]
+  if not (lib.sprites[name] and glow_spec) then return nil end
+  local frames = glow_spec.frame_count or TWIN_FRAMES
+  return {
+    animation = {layers = {
+      lib.layer(name, "", {repeat_count = frames}),
+      lib.layer(name, "-shadow", {draw_as_shadow = true, repeat_count = frames}),
+    }},
+    working_visualisations = {{
+      fadeout = true,
+      animation = lib.layer(name .. "-glow-animation", "", {draw_as_glow = true, blend_mode = "additive",
+        frame_count = frames, line_length = glow_spec.line_length, animation_speed = 0.35}, name),
+      light = {intensity = 0.55, size = 9, shift = light.shift, color = light.color},
+    }},
+  }
+end
+
 local function electric_variant(params)
   local base = data.raw["assembling-machine"][params.base]
   if not base then return false end
@@ -418,18 +438,25 @@ local function electric_variant(params)
   machine.crafting_speed = params.speed
   machine.crafting_categories = params.categories
   machine.icon = nil
-  local icons = {{icon = lib.icon(params.base), icon_size = 64, tint = params.tint}}
-  local overlay = icon_layer(params.overlay, 0.25, {-8, 8})
-  if overlay then table.insert(icons, overlay) end
-  machine.icons = icons
-  local layers = machine.graphics_set and machine.graphics_set.animation and machine.graphics_set.animation.layers
-  if layers and layers[1] then layers[1].tint = params.tint end
-  for _, visual in pairs(machine.graphics_set and machine.graphics_set.working_visualisations or {}) do
-    -- no flame: a steady glow
-    visual.effect = nil
-    if visual.animation then visual.animation.tint = params.glow end
-    if visual.light then visual.light.color = params.glow end
+  local own = twin_machine_graphics(params.name, params.light)
+  local icons
+  if own then
+    icons = {{icon = lib.icon(params.name), icon_size = 64}}
+    machine.graphics_set = own
+  else
+    icons = {{icon = lib.icon(params.base), icon_size = 64, tint = params.tint}}
+    local overlay = icon_layer(params.overlay, 0.25, {-8, 8})
+    if overlay then table.insert(icons, overlay) end
+    local layers = machine.graphics_set and machine.graphics_set.animation and machine.graphics_set.animation.layers
+    if layers and layers[1] then layers[1].tint = params.tint end
+    for _, visual in pairs(machine.graphics_set and machine.graphics_set.working_visualisations or {}) do
+      -- no flame: a steady glow
+      visual.effect = nil
+      if visual.animation then visual.animation.tint = params.glow end
+      if visual.light then visual.light.color = params.glow end
+    end
   end
+  machine.icons = icons
   base.fast_replaceable_group = params.base
   base.next_upgrade = params.name
   machine.fast_replaceable_group = params.base
@@ -451,6 +478,7 @@ if has_item("magneta-coil") and has_item("magneta-capacitor") and electric_varia
   name = "wax-o-induction-melter", base = "wax-o-melter", energy = "200kW", speed = 2,
   categories = {"wax-o-melting"}, overlay = "magneta-coil",
   tint = {r = 0.80, g = 0.82, b = 1.0, a = 1}, glow = {r = 0.62, g = 0.50, b = 1.0, a = 1},
+  light = {shift = {0, -1.3}, color = {1.0, 0.62, 0.30}},
   ingredients = {item("stone-brick", 10), item("steel-plate", 5), item("magneta-coil", 4), item("magneta-capacitor", 2)},
 } then table.insert(exchange_machines, "wax-o-induction-melter") end
 
@@ -461,6 +489,7 @@ if has_item("magneta-thermostat") and electric_variant{
   name = "wax-o-precision-pouring-line", base = "wax-o-pouring-line", energy = "100kW", speed = 1.5,
   categories = {"wax-o-pouring", "wax-o-precision-pouring"}, overlay = "magneta-thermostat",
   tint = {r = 0.90, g = 0.92, b = 1.0, a = 1}, glow = {r = 1.0, g = 0.85, b = 0.60, a = 1},
+  light = {shift = {-0.2, -1.0}, color = {1.0, 0.72, 0.42}},
   ingredients = {item("wax-o-pouring-line", 1), item("magneta-thermostat", 2), item("electronic-circuit", 2)},
 } then
   table.insert(exchange_machines, "wax-o-precision-pouring-line")

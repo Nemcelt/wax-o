@@ -107,6 +107,7 @@ local function creature(params)
     corpse.use_decay_layer = false
   end
   corpse.time_before_removed = params.corpse_time or 60 * 60
+  corpse.ground_patch = nil -- no biter blood under a hornet or a moth
   return unit, corpse
 end
 
@@ -124,6 +125,7 @@ local moth, moth_corpse = creature{
 -- ---------------------------------------------------------------- hornet nest
 
 local nest = table.deepcopy(data.raw["unit-spawner"]["biter-spawner"])
+nest.captured_spawner_entity = nil -- Space Age links biter spawners to its captive spawner
 nest.name = "wax-o-hornet-nest"
 nest.icon = lib.icon("wax-o-hornet-nest")
 nest.icon_size = 64
