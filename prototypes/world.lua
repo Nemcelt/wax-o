@@ -51,8 +51,68 @@ local function keys(item, into, amount)
   return {{item = item, into = into, amount = amount}}
 end
 
+-- Building tiers (docs/MAGNETA.md, "Niveaux des bâtiments"): Duo Stars makes
+-- tiers 2 to 6 of each chain from Duo's frames and control boards, with its
+-- science (green from tier 2, so never in act I). A chain lists the buildings
+-- this mod makes itself, lowest first; Duo Stars stops on an unknown building,
+-- so a chain ends at its first missing one (the twin machines only exist with
+-- Magneta). Buildings run by a script (beehive, solar melter, field coil) and
+-- one-off buildings (Relay, silos) have no tiers.
+local function machine(name)
+  return data.raw["assembling-machine"][name] or data.raw.furnace[name]
+end
+
+-- Science tier of each building tier for act-III buildings, which only exist
+-- once Lumen is surveyed: tiers 2 and 3 with Lumen's data, like Duo's Space
+-- Age lines.
+local ACT_III = {1, 4, 4, 5, 5, 6}
+
+local function tiers(group, chains, science)
+  local list = {}
+  for _, chain in pairs(chains) do
+    local present = {}
+    for _, name in pairs(chain) do
+      if not machine(name) then break end
+      table.insert(present, name)
+    end
+    if #present > 0 then table.insert(list, {chain = present, group = group, science = science}) end
+  end
+  return list
+end
+
+local function concat(...)
+  local all = {}
+  for _, list in pairs({...}) do
+    for _, value in pairs(list) do table.insert(all, value) end
+  end
+  return all
+end
+
+local waxo_tiers = concat(
+  -- the candle workshop; the melter and the pouring line go on from their
+  -- electric twins (induction melter, thermostat pouring line)
+  tiers("wax-o-candle-making", {
+    {"wax-o-melter", "wax-o-induction-melter"},
+    {"wax-o-pouring-line", "wax-o-precision-pouring-line"},
+    {"wax-o-dipping-carousel"}, {"wax-o-blending-kettle"}, {"wax-o-wax-cooler"}, {"wax-o-curing-cabinet"},
+    {"wax-o-spinning-mill"}, {"wax-o-candle-recycler"},
+  }),
+  -- seeds, oils and plant waxes; the copra dryer and the charcoal kiln stay burners
+  tiers("wax-o-oils", {
+    {"wax-o-huller"}, {"wax-o-screw-press"}, {"wax-o-oil-refinery"}, {"wax-o-hydrogenator"},
+    {"wax-o-winterisation-tank"}, {"wax-o-electrolyser"}, {"wax-o-biodiesel-reactor"},
+    {"wax-o-honey-house"}, {"wax-o-fermenter"}, {"wax-o-still"},
+    {"wax-o-copra-dryer"}, {"wax-o-charcoal-kiln"},
+  }),
+  -- act III: paraffin refining and the lost-wax foundry (Waxo only, like their tier 1)
+  tiers("wax-o-lost-wax", {
+    {"wax-o-vacuum-column"}, {"wax-o-dewaxer"}, {"wax-o-lost-wax-foundry"},
+  }, ACT_III)
+)
+
 DuoStars.register_world{
   name = "wax-o",
+  tiers = waxo_tiers,
   start = true,
   visits = {
     {after = "lumen", discovery = "planet-discovery-wax-o", gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
@@ -104,5 +164,13 @@ if data.raw.planet["magneta"] then
       {after = "lumen", discovery = "planet-discovery-magneta", gate = "magneta-field-mastery", opens = "inner-planets"},
     },
     keys = keys("magneta-precision-inductor", "duo-stars-board-5", 2),
+    tiers = concat(
+      tiers("magneta-magnetics", {
+        {"magneta-induction-furnace"}, {"magneta-magnetic-separator"}, {"magneta-coil-winder"},
+        {"magneta-magnetizer"}, {"magneta-ferrofluid-basin"},
+      }),
+      -- act III: sintered magnets and levitation melting
+      tiers("magneta-field", {{"magneta-sintering-furnace"}, {"magneta-levitation-melter"}}, ACT_III)
+    ),
   }
 end

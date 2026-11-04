@@ -439,11 +439,14 @@ local function add_card(row, planet)
   local head = card.add{type = "flow", direction = "vertical"}
   head.style.horizontal_align = "center"
   head.style.horizontally_stretchable = true
-  local path = "space-location/" .. planet
+  local path, px = "wax-o-choice-" .. planet, 200
+  if not helpers.is_valid_sprite_path(path) then
+    path, px = "space-location/" .. planet, 128
+  end
   if helpers.is_valid_sprite_path(path) then
     local picture = head.add{type = "sprite", sprite = path}
-    picture.style.width = 128
-    picture.style.height = 128
+    picture.style.width = px
+    picture.style.height = px
     picture.style.stretch_image_to_widget_size = true
   end
   local title = head.add{type = "label", caption = planet_name(planet)}

@@ -139,6 +139,20 @@ Modules (même système que `tools/CONTRACT.md`) : `magneta` (planète et chaîn
 - Recherches : `magneta-compass-science` ; jalons `wax-o-twin-first-contact`, `wax-o-twin-exchange`, `wax-o-twin-noble-recipes`, `wax-o-twin-departure` ; « Lien du Relais » `wax-o-twin-relay-link-1..3`.
 - Graphismes : `graphics/entity/<entité>/`, `graphics/icons/<nom>.png`, `graphics/technology/<recherche>.png`, `graphics/terrain/magneta/`, `graphics/planets/magneta.png` et `starmap-magneta.png`.
 
+## Niveaux des bâtiments
+
+Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2 à 6, fabriqués par Duo Stars avec ses châssis et cartes de commande (champ `tiers` de la fiche, `prototypes/world.lua` ; règles dans `..\duo-stars\docs\ADDONS.md`). Les sciences sont celles de Duo Stars : le niveau 2 demande le pack vert, donc **aucun niveau 2 à l'acte I** ; on les recherche sur Nauvis et on les rapporte à l'acte III. Un niveau garde l'énergie de son bâtiment (le séchoir à coprah et le four à charbon restent à combustible) et ses conditions de surface (la cire perdue reste sur Waxo). Les niveaux prennent une teinte douce de leur couleur.
+
+| Groupe (une recherche par niveau) | Bâtiments | Sciences |
+| --- | --- | --- |
+| Atelier de bougies `wax-o-candle-making` | Fondoir → fondoir à induction, ligne de coulée → ligne au thermostat (les niveaux suivants partent de la version électrique), carrousel de trempage, marmite de mélange, refroidisseur de cire, étuve de cure, filature à mèches, recycleur de bougies | Duo (vert dès le niveau 2) |
+| Huiles et cires végétales `wax-o-oils` | Décortiqueuse, presse à vis, raffinerie d'huile, hydrogénateur, cuve de winterisation, électrolyseur, réacteur à biodiesel, miellerie, fermenteur, alambic, séchoir à coprah, four à charbon | Duo |
+| Cire perdue `wax-o-lost-wax` | Colonne sous vide, déshuileuse, fonderie à la cire perdue | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
+| Ateliers magnétiques `magneta-magnetics` | Four à induction, séparateur magnétique à tambour, bobineuse, aimanteur, bassin de ferrofluide | Duo |
+| Frittage et lévitation `magneta-field` | Four de frittage, creuset froid à lévitation | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
+
+Sans niveaux : la ruche et le cérificateur solaire (pilotés par script), la bobine de champ (sa production vient du script), le châssis d'enfleurage et le moulin à pigments (petits débits), le Relais et les silos. Les recherches de niveaux portent le badge de leur planète en bas à gauche (le numéro du niveau est en bas à droite).
+
 ## Matrice des échanges
 
 Module `exchange` (`prototypes/exchange.lua`, `prototypes/exchange_updates.lua`, `locale/*/exchange.cfg`, `tools/selftest/exchange.lua`). Tout ce qui touche Magneta est vérifié avant usage : une recette dont un objet, une catégorie ou une machine manque est simplement omise.

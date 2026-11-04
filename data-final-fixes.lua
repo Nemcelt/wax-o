@@ -1,11 +1,14 @@
 -- Waxo & Magneta, data-final-fixes: every technology of a planet carries that
 -- planet's badge in a corner of its icon, so a "research completed" popup or
 -- the tech tree says at once whose research it is. Duo milestones (wax-o-twin-*)
--- carry both badges.
+-- carry both badges. The tier technologies that Duo Stars makes for this mod's
+-- buildings (duo-stars-tier-<N>-<group>) carry their planet's badge too.
 local G = "__wax-o__/graphics/planets/"
 local BADGE = {["wax-o"] = G .. "wax-o.png", magneta = G .. "magneta.png"}
 
 local function planets_of(name)
+  -- building tiers that Duo Stars makes from this mod's declaration
+  name = string.gsub(name, "^duo%-stars%-tier%-%d+%-", "")
   if string.find(name, "^wax%-o%-twin%-") then return {"wax-o", "magneta"} end
   if string.find(name, "^magneta%-") or name == "planet-discovery-magneta" then return {"magneta"} end
   if string.find(name, "^wax%-o%-") or name == "planet-discovery-wax-o" then return {"wax-o"} end
@@ -22,8 +25,10 @@ for name, tech in pairs(data.raw.technology) do
     local icons = tech.icons and table.deepcopy(tech.icons)
                   or {{icon = tech.icon, icon_size = tech.icon_size or 64}}
     for i, planet in pairs(planets) do
-      -- one badge: bottom right; two badges: bottom left (Waxo) and bottom right (Magneta)
+      -- one badge: bottom right; two badges: bottom left (Waxo) and bottom right (Magneta);
+      -- Duo's building tiers have their tier number bottom right: the badge goes left
       local x = (#planets == 2 and i == 1) and -CORNER or CORNER
+      if string.find(name, "^duo%-stars%-tier%-") then x = -CORNER end
       table.insert(icons, {icon = BADGE[planet], icon_size = 64, scale = BADGE_SCALE, shift = {x, CORNER},
                            floating = true})
     end

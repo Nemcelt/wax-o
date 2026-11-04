@@ -24,3 +24,4 @@ Read `..\duo-stars\docs\ADDONS.md` first: it is the architecture every planet mo
 - Real-world candle making must be accurate; the candle maker validates the facts.
 - Every name starts with `wax-o-`. Code and comments in English; texts in `locale/fr` (first, plain and warm) and `locale/en`.
 - `tools\test-load.ps1 -WithDuo` is the reference test (Duo Stars is required).
+- Planet pictures (`graphics/planets/*`) are made by `tools/make_planets.py`; do not run the old planet steps of `make_graphics.py` / `make_magneta_world.py`, they would overwrite them.

@@ -12,6 +12,17 @@
 --     research (wax-o-twin-relay-link-1..3).
 local lib = require("prototypes.lib")
 local G = lib.G
+
+-- Large planet pictures for the start choice window (tools/make_planets.py).
+for _, planet in pairs({"wax-o", "magneta"}) do
+  data:extend({{
+    type = "sprite",
+    name = "wax-o-choice-" .. planet,
+    filename = G .. "planets/choice-" .. planet .. ".png",
+    size = 256,
+    flags = {"gui-icon"},
+  }})
+end
 local S = lib.sprites
 
 local RELAY = "wax-o-twin-relay"
