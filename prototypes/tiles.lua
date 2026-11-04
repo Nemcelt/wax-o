@@ -1,6 +1,6 @@
--- Wax-O ground: poured and set wax. Each tile is a single large texture
--- (16 variants of 10x7 tiles, as Fulgora's sand) made by tools/make_graphics.py,
--- with Nauvis sand transitions so shores blend into water.
+-- Wax-O ground: poured and set wax. Each tile is a single large seamless
+-- texture (32 x 28 tiles) made by tools/make_graphics.py, with Nauvis sand
+-- transitions so shores blend into water.
 local G = "__wax-o__/graphics/"
 
 local fulgora_sand = data.raw.tile["fulgoran-sand"]
@@ -18,7 +18,17 @@ local function wax_tile(name, order, map_color, probability, layer)
   -- edges; on the same layer they would meet in hard squares
   tile.layer = layer
   tile.autoplace = {probability_expression = probability}
-  tile.variants.material_background.picture = G .. "terrain/" .. name .. ".png"
+  -- one picture of 32 x 28 tiles, seamless over the whole picture
+  -- (tools/make_graphics.py). Declared as 16 frames of 10 x 7, Factorio would
+  -- pick a frame per block and their edges would show as rectangles.
+  tile.variants.material_background = {
+    picture = G .. "terrain/" .. name .. ".png",
+    count = 1,
+    line_length = 1,
+    scale = 0.5,
+  }
+  tile.variants.material_texture_width_in_tiles = 32
+  tile.variants.material_texture_height_in_tiles = 28
   tile.transitions = table.deepcopy(sand.transitions)
   tile.transitions_between_transitions = table.deepcopy(sand.transitions_between_transitions)
   tile.walking_sound = table.deepcopy(sand.walking_sound)

@@ -157,7 +157,7 @@ def make_icons():
 
 # ---------------------------------------------------------------- ground
 
-H, W = 1792, 2560  # 40 x 28 tiles at 64 px
+H, W = 1792, 2048  # 32 x 28 tiles at 64 px (Factorio allows at most 32 tiles wide)
 
 
 def periodic_noise(rng, scale, beta=2.0, aniso=(1.0, 1.0)):
