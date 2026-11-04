@@ -28,12 +28,37 @@ local function move_to_wax_o(player)
   player.teleport(landing_position(surface), surface)
 end
 
+-- A small starter kit for Wax-O, added to what freeplay gives each new player:
+-- enough to set up the first melter and pouring line gently.
+local STARTER_KIT = {
+  ["wax-o-ceresin-belt"] = 10,
+  ["wax-o-melter"] = 1,
+  ["wax-o-pouring-line"] = 1,
+  ["wax-o-wax-pipe"] = 5,
+  ["wax-o-ozokerite"] = 20,
+  ["wax-o-rush-wick"] = 10,
+  ["burner-mining-drill"] = 1,
+  ["stone-furnace"] = 1,
+  ["burner-inserter"] = 4,
+  ["wax-o-sealed-crate"] = 2,
+}
+
+local function add_starter_kit()
+  if not (remote.interfaces["freeplay"] and remote.interfaces["freeplay"]["get_created_items"]) then return end
+  local items = remote.call("freeplay", "get_created_items")
+  for name, count in pairs(STARTER_KIT) do
+    if prototypes.item[name] then items[name] = (items[name] or 0) + count end
+  end
+  remote.call("freeplay", "set_created_items", items)
+end
+
 local core = {
   on_init = function()
     if remote.interfaces["freeplay"] then
       remote.call("freeplay", "set_disable_crashsite", true)
       remote.call("freeplay", "set_skip_intro", true)
     end
+    add_starter_kit()
     local surface = wax_o_surface()
     setup_force(game.forces.player, surface)
     storage.started = true

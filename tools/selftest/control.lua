@@ -135,6 +135,27 @@ script.on_init(function()
     check(force.technologies[tech] ~= nil, "technology " .. tech)
   end
 
+  -- the starter kit
+  if remote.interfaces["freeplay"] then
+    local kit = remote.call("freeplay", "get_created_items")
+    check((kit["wax-o-melter"] or 0) >= 1 and (kit["wax-o-ceresin-belt"] or 0) >= 10, "starter kit: melter and wax belts",
+          serpent.line({kit["wax-o-melter"], kit["wax-o-ceresin-belt"]}))
+  end
+  -- alone, wax belts replace Factorio's
+  if not script.active_mods["duo-stars"] and prototypes.item["wax-o-ceresin-belt"] then
+    check(prototypes.recipe["transport-belt"].hidden, "Factorio's yellow belt is replaced")
+    local uses_wax = false
+    for _, i in pairs(prototypes.recipe["logistic-science-pack"].ingredients) do
+      if i.name == "wax-o-ceresin-belt" then uses_wax = true end
+    end
+    check(uses_wax, "the logistic science pack is made with ceresin belts")
+    local unlocks = {}
+    for _, e in pairs(prototypes.technology["logistics"].effects) do unlocks[e.recipe or ""] = true end
+    check(unlocks["wax-o-ceresin-belt-underground"] and not unlocks["underground-belt"],
+          "the logistics technology unlocks wax undergrounds")
+    check(prototypes.technology["wax-o-wax-logistics"] == nil, "no separate wax logistics technology")
+  end
+
   local melter, line = place_line(surface)
   check(melter and line, "melter and pouring line placed")
   if melter and line then
