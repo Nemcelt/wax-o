@@ -1,0 +1,1408 @@
+"""Magneta concept renders: hero shots for the spec (run inside Blender 5.2).
+
+Usage:
+  blender --background --factory-startup --python tools/render_magneta_world.py -- <shot> [--samples N] [--scale 50]
+
+Game assets (raw renders for tools/make_magneta_world.py, in tools/build/raw/):
+  icons     magnetite, monazite, mica, ferrofluid icons (--names a,b for some only)
+  rocks     the lodestone rock, 4 variations, in Factorio projection (color + shadow)
+  planet    Magneta from space, wrapped in its auroral ovals
+
+Shots:
+  dunes     black magnetite dunes under the permanent aurora, basalt organs on the horizon
+  lake      a ferrofluid lake: a black mirror bristling with Rosensweig spikes, a lodestone on the far shore
+  monolith  a giant lodestone, iron filings standing along its field lines
+  plateau   dark red hematite mesas and basalt organs, a ferrofluid pool reflecting the aurora
+
+Writes tools/build/magneta-concept/<shot>.png (1920x1080). Units are metres.
+The aurora curtains are additive emissive ribbons: they are the main light of
+every shot, so the ground takes their green and violet.
+"""
+
+import math
+import os
+import random
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector, noise
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import concept as c  # noqa: E402  (reset, bloom, mesh helpers)
+
+BUILD = os.path.join(HERE, "build", "magneta-concept")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SHOT = ARGS[0] if ARGS and not ARGS[0].startswith("--") else "dunes"
+PERCENT = int(ARGS[ARGS.index("--scale") + 1]) if "--scale" in ARGS else 100
+
+AURORA_GREEN = (0.10, 1.0, 0.35)
+AURORA_TEAL = (0.05, 0.85, 0.65)
+AURORA_VIOLET = (0.45, 0.08, 1.0)
+AURORA_MAGENTA = (0.85, 0.10, 0.75)
+
+
+# ---------------------------------------------------------------- numpy noise
+
+def _hash(i, j, seed):
+    return np.modf(np.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453)[0] % 1.0
+
+
+def vnoise(x, y, seed=0):
+    """Smooth value noise in 0..1, vectorised."""
+    xi, yi = np.floor(x), np.floor(y)
+    xf, yf = x - xi, y - yi
+    u, v = xf * xf * (3 - 2 * xf), yf * yf * (3 - 2 * yf)
+    a, b = _hash(xi, yi, seed), _hash(xi + 1, yi, seed)
+    cc, d = _hash(xi, yi + 1, seed), _hash(xi + 1, yi + 1, seed)
+    return a + (b - a) * u + (cc - a) * v + (a - b - cc + d) * u * v
+
+
+def fbm(x, y, octaves=5, seed=0):
+    total, amp, norm = 0.0, 1.0, 0.0
+    for k in range(octaves):
+        total = total + vnoise(x, y, seed + k * 13) * amp
+        norm += amp
+        x, y, amp = x * 2.03 + 5.1, y * 2.03 + 1.7, amp * 0.5
+    return total / norm
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- mesh helpers
+
+def mesh_from_arrays(name, verts, faces, mat, smooth=True, uvs=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(np.asarray(verts, dtype=np.float32).tolist(), [], np.asarray(faces).tolist())
+    if uvs is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        loop_vi = np.zeros(len(me.loops), dtype=np.int32)
+        me.loops.foreach_get("vertex_index", loop_vi)
+        layer.data.foreach_set("uv", np.asarray(uvs, dtype=np.float32)[loop_vi].ravel())
+    if smooth:
+        me.shade_smooth()
+    me.materials.append(mat)
+    return c.link(bpy.data.objects.new(name, me))
+
+
+def grid_terrain(name, x0, x1, y0, y1, nx, ny, height, mat, ypow=1.0):
+    xs = np.linspace(x0, x1, nx)
+    ys = y0 + (y1 - y0) * np.linspace(0, 1, ny) ** ypow  # finer near the camera
+    X, Y = np.meshgrid(xs, ys)
+    Z = height(X, Y)
+    verts = np.stack([X.ravel(), Y.ravel(), Z.ravel()], -1)
+    idx = np.arange(nx * ny).reshape(ny, nx)
+    faces = np.stack([idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()], -1)
+    return mesh_from_arrays(name, verts, faces, mat)
+
+
+def instances(name, template_v, template_f, transforms, mat, smooth=True):
+    """Copies a small template mesh many times. transforms: (N, 4, 4)."""
+    tv = np.concatenate([template_v, np.ones((len(template_v), 1))], 1)
+    verts = np.einsum("nij,vj->nvi", transforms, tv)[..., :3].reshape(-1, 3)
+    offsets = (np.arange(len(transforms)) * len(template_v))[:, None]
+    faces = []
+    for face in template_f:
+        faces.append(np.asarray(face)[None, :] + offsets)
+    # mixed face sizes: keep them as python lists
+    all_faces = [f for group in faces for f in group.tolist()]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts.astype(np.float32).tolist(), [], all_faces)
+    if smooth:
+        me.shade_smooth()
+    me.materials.append(mat)
+    return c.link(bpy.data.objects.new(name, me))
+
+
+def trs(pos, scale=(1, 1, 1), rot_z=0.0, tilt=(0.0, 0.0)):
+    cz, sz = math.cos(rot_z), math.sin(rot_z)
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    ax, ay = tilt
+    rx = np.array([[1, 0, 0], [0, math.cos(ax), -math.sin(ax)], [0, math.sin(ax), math.cos(ax)]])
+    ry = np.array([[math.cos(ay), 0, math.sin(ay)], [0, 1, 0], [-math.sin(ay), 0, math.cos(ay)]])
+    m = np.eye(4)
+    m[:3, :3] = rx @ ry @ rz @ np.diag(scale)
+    m[:3, 3] = pos
+    return m
+
+
+# ---------------------------------------------------------------- shader helpers
+
+class Nodes:
+    def __init__(self, mat):
+        self.nodes, self.links = mat.node_tree.nodes, mat.node_tree.links
+
+    def new(self, kind, **inputs):
+        n = self.nodes.new(kind)
+        for key, value in inputs.items():
+            if isinstance(value, bpy.types.NodeSocket):
+                self.links.new(value, n.inputs[key])
+            else:
+                n.inputs[key].default_value = value
+        return n
+
+    def link(self, a, b):
+        self.links.new(a, b)
+
+    def ramp(self, fac, stops):
+        r = self.nodes.new("ShaderNodeValToRGB")
+        els = r.color_ramp.elements
+        els[0].position, els[0].color = stops[0][0], (*stops[0][1], 1)
+        els[1].position, els[1].color = stops[-1][0], (*stops[-1][1], 1)
+        for pos, col in stops[1:-1]:
+            e = els.new(pos)
+            e.color = (*col, 1)
+        self.links.new(fac, r.inputs[0])
+        return r.outputs[0]
+
+    def math(self, op, a, b=0.0, clamp=False):
+        n = self.nodes.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if isinstance(v, bpy.types.NodeSocket):
+                self.links.new(v, n.inputs[i])
+            else:
+                n.inputs[i].default_value = v
+        return n.outputs[0]
+
+    def mix(self, fac, a, b):
+        n = self.nodes.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        for sock, v in ((n.inputs["Factor"], fac), (n.inputs[6], a), (n.inputs[7], b)):
+            if isinstance(v, bpy.types.NodeSocket):
+                self.links.new(v, sock)
+            else:
+                sock.default_value = (*v, 1) if len(v) == 3 else v
+        return n.outputs[2]
+
+    def mixf(self, fac, a, b):
+        n = self.nodes.new("ShaderNodeMix")
+        n.data_type = "FLOAT"
+        for sock, v in ((n.inputs["Factor"], fac), (n.inputs[2], a), (n.inputs[3], b)):
+            if isinstance(v, bpy.types.NodeSocket):
+                self.links.new(v, sock)
+            else:
+                sock.default_value = v
+        return n.outputs[0]
+
+
+def new_material(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    return m, Nodes(m), m.node_tree.nodes["Principled BSDF"]
+
+
+def obj_coords(n):
+    return n.new("ShaderNodeTexCoord").outputs["Object"]
+
+
+def black_sand(rough=0.5, metal=0.55):
+    """Magnetite sand: near-black, a fine metallic grain that glints with the aurora."""
+    m, n, b = new_material("black-sand")
+    co = obj_coords(n)
+    big = n.new("ShaderNodeTexNoise", Vector=co, Scale=0.08, Detail=4.0)
+    b_col = n.mix(big.outputs["Fac"], (0.018, 0.018, 0.021), (0.045, 0.041, 0.044))
+    flakes = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=90.0)
+    sep = n.new("ShaderNodeSeparateColor", Color=flakes.outputs["Color"])
+    glint = n.math("GREATER_THAN", sep.outputs[0], 0.9)
+    n.link(b_col, b.inputs["Base Color"])
+    n.link(n.mixf(glint, metal, 1.0), b.inputs["Metallic"])
+    n.link(n.mixf(glint, rough, 0.12), b.inputs["Roughness"])
+    # wind ripples + random flake facets
+    ripples = n.new("ShaderNodeTexWave", Vector=co, Scale=4.0, Distortion=5.0, Detail=2.0)
+    ripples.bands_direction = "X"
+    bump1 = n.new("ShaderNodeBump", Height=ripples.outputs["Fac"], Strength=0.12, Distance=0.02)
+    bump2 = n.new("ShaderNodeBump", Height=sep.outputs[1], Strength=0.5, Distance=0.004, Normal=bump1.outputs["Normal"])
+    n.link(bump2.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def ferrofluid():
+    """Glossy black ferrofluid: a perfect dark mirror with a violet-blue thin-film sheen."""
+    m, n, b = new_material("ferrofluid")
+    b.inputs["Base Color"].default_value = (0.002, 0.002, 0.003, 1)
+    b.inputs["Metallic"].default_value = 0.0
+    b.inputs["Roughness"].default_value = 0.025
+    b.inputs["Coat Weight"].default_value = 1.0
+    b.inputs["Coat Roughness"].default_value = 0.0
+    b.inputs["Coat Tint"].default_value = (0.75, 0.75, 1.0, 1)
+    if "Thin Film Thickness" in b.inputs:
+        b.inputs["Thin Film Thickness"].default_value = 380.0
+        b.inputs["Thin Film IOR"].default_value = 1.45
+    return m
+
+
+def lodestone():
+    m, n, b = new_material("lodestone")
+    co = obj_coords(n)
+    patches = n.new("ShaderNodeTexNoise", Vector=co, Scale=0.35, Detail=8.0, Roughness=0.65)
+    rust = n.ramp(patches.outputs["Fac"], [(0.56, (0, 0, 0)), (0.68, (0.8, 0.8, 0.8))])
+    rustf = n.new("ShaderNodeRGBToBW", Color=rust).outputs[0]
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=6.0, Detail=10.0)
+    rust_col = n.mix(grain.outputs["Fac"], (0.16, 0.045, 0.015), (0.30, 0.10, 0.03))
+    dark = n.mix(grain.outputs["Fac"], (0.020, 0.020, 0.024), (0.055, 0.052, 0.058))
+    n.link(n.mix(rustf, dark, rust_col), b.inputs["Base Color"])
+    n.link(n.mixf(rustf, 0.75, 0.0), b.inputs["Metallic"])
+    n.link(n.mixf(rustf, 0.42, 0.9), b.inputs["Roughness"])
+    crags = n.new("ShaderNodeTexNoise", Vector=co, Scale=0.9, Detail=12.0, Roughness=0.7, Distortion=0.6)
+    bump = n.new("ShaderNodeBump", Height=crags.outputs["Fac"], Strength=0.8, Distance=0.6)
+    bump2 = n.new("ShaderNodeBump", Height=grain.outputs["Fac"], Strength=0.4, Distance=0.05, Normal=bump.outputs["Normal"])
+    n.link(bump2.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def hematite():
+    """Hematite rock: layered blood red, rust and maroon, specularite sparkle."""
+    m, n, b = new_material("hematite")
+    co = obj_coords(n)
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=co)
+    warp = n.new("ShaderNodeTexNoise", Vector=co, Scale=0.05, Detail=3.0)
+    z = n.math("ADD", sep.outputs["Z"], n.math("MULTIPLY", warp.outputs["Fac"], 6.0))
+    bands = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=6.0)
+    comb = n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", z, 0.9), Y=0.0, Z=0.0)
+    n.link(comb.outputs[0], bands.inputs["Vector"])
+    col = n.ramp(bands.outputs["Fac"], [(0.30, (0.035, 0.008, 0.006)), (0.42, (0.13, 0.018, 0.010)),
+                                        (0.52, (0.24, 0.055, 0.018)), (0.60, (0.09, 0.014, 0.010)),
+                                        (0.70, (0.19, 0.030, 0.014))])
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=3.0, Detail=10.0)
+    col = n.mix(n.math("MULTIPLY", grain.outputs["Fac"], 0.35), col, (0.03, 0.01, 0.01))
+    n.link(col, b.inputs["Base Color"])
+    spec = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=60.0)
+    ss = n.new("ShaderNodeSeparateColor", Color=spec.outputs["Color"])
+    glint = n.math("GREATER_THAN", ss.outputs[0], 0.9)
+    n.link(n.mixf(glint, 0.1, 1.0), b.inputs["Metallic"])
+    n.link(n.mixf(glint, 0.85, 0.2), b.inputs["Roughness"])
+    bump = n.new("ShaderNodeBump", Height=bands.outputs["Fac"], Strength=0.5, Distance=0.4)
+    bump2 = n.new("ShaderNodeBump", Height=grain.outputs["Fac"], Strength=0.5, Distance=0.06, Normal=bump.outputs["Normal"])
+    n.link(bump2.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def basalt():
+    m, n, b = new_material("basalt")
+    co = obj_coords(n)
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=4.0, Detail=10.0)
+    n.link(n.mix(grain.outputs["Fac"], (0.012, 0.012, 0.015), (0.035, 0.035, 0.040)), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.45
+    b.inputs["Metallic"].default_value = 0.15
+    bump = n.new("ShaderNodeBump", Height=grain.outputs["Fac"], Strength=0.35, Distance=0.05)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def filings_material():
+    m, n, b = new_material("filings")
+    b.inputs["Base Color"].default_value = (0.42, 0.42, 0.46, 1)
+    b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Roughness"].default_value = 0.25
+    return m
+
+
+def aurora_material(name, strength, hue_shift=0.0):
+    """Additive curtain: bright green lower edge, violet then magenta above, vertical rays."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = Nodes(m)
+    nodes = m.node_tree.nodes
+    nodes.remove(nodes["Principled BSDF"])
+    out = nodes["Material Output"]
+    uv = n.new("ShaderNodeTexCoord").outputs["UV"]
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=uv)
+    u, v = sep.outputs["X"], sep.outputs["Y"]
+    # lower edge waves a little up and down
+    edge = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=2.0)
+    n.link(n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", u, 9.0), Y=3.3 + hue_shift, Z=0.0).outputs[0],
+           edge.inputs["Vector"])
+    v2 = n.math("SUBTRACT", n.math("ADD", v, 0.07), n.math("MULTIPLY", edge.outputs["Fac"], 0.16))
+    colour = n.ramp(v2, [(0.0, AURORA_GREEN), (0.22, AURORA_GREEN), (0.42, AURORA_TEAL),
+                         (0.62 - hue_shift * 0.2, AURORA_VIOLET), (1.0, AURORA_MAGENTA)])
+    profile = n.ramp(v2, [(0.0, (0, 0, 0)), (0.025, (1.6, 1.6, 1.6)), (0.12, (0.6, 0.6, 0.6)),
+                          (0.3, (0.38, 0.38, 0.38)), (0.6, (0.2, 0.2, 0.2)), (1.0, (0, 0, 0))])
+    prof = n.new("ShaderNodeRGBToBW", Color=profile).outputs[0]
+    # rays: thin vertical streaks and broad folds
+    rays = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=6.0, Roughness=0.6)
+    n.link(n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", u, 140.0), Y=n.math("MULTIPLY", v, 0.6),
+                 Z=hue_shift * 7).outputs[0], rays.inputs["Vector"])
+    rays_f = n.math("POWER", n.new("ShaderNodeMapRange", Value=rays.outputs["Fac"], **{
+        "From Min": 0.3, "From Max": 0.75, "To Min": 0.02, "To Max": 1.3}).outputs[0], 2.5)
+    folds = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=1.0)
+    n.link(n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", u, 14.0), Y=hue_shift * 3, Z=1.0).outputs[0],
+           folds.inputs["Vector"])
+    folds_f = n.new("ShaderNodeMapRange", Value=folds.outputs["Fac"], **{
+        "From Min": 0.38, "From Max": 0.62, "To Min": 0.0, "To Max": 1.5}).outputs[0]
+    # fade at the curtain's ends
+    ends = n.math("MULTIPLY", n.math("MULTIPLY", u, 8.0, clamp=True),
+                  n.math("MULTIPLY", n.math("SUBTRACT", 1.0, u), 8.0, clamp=True))
+    k = n.math("MULTIPLY", n.math("MULTIPLY", prof, rays_f), n.math("MULTIPLY", folds_f, ends))
+    emit = n.new("ShaderNodeEmission", Color=colour, Strength=n.math("MULTIPLY", k, strength))
+    clear = n.new("ShaderNodeBsdfTransparent")
+    add = n.new("ShaderNodeAddShader")
+    n.link(clear.outputs[0], add.inputs[0])
+    n.link(emit.outputs[0], add.inputs[1])
+    n.link(add.outputs[0], out.inputs["Surface"])
+    return m
+
+
+# ---------------------------------------------------------------- scene pieces
+
+def sky(horizon=(0.006, 0.02, 0.016), zenith=(0.003, 0.001, 0.008), stars=1.0):
+    w = bpy.data.worlds.new("magneta-sky")
+    w.use_nodes = True
+    n = Nodes(w)
+    bg = w.node_tree.nodes["Background"]
+    co = n.new("ShaderNodeTexCoord").outputs["Generated"]
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=co)
+    grad = n.ramp(sep.outputs["Z"], [(0.0, (0.002, 0.002, 0.002)), (0.5, horizon), (0.62, zenith), (1.0, zenith)])
+    vor = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=260.0)
+    star = n.new("ShaderNodeMapRange", Value=vor.outputs["Distance"], **{
+        "From Min": 0.0, "From Max": 0.06, "To Min": 1.0, "To Max": 0.0}).outputs[0]
+    star = n.math("POWER", star, 6.0)
+    tw = n.new("ShaderNodeTexNoise", Vector=co, Scale=60.0)
+    star = n.math("MULTIPLY", star, n.math("MULTIPLY", n.math("POWER", tw.outputs["Fac"], 2.0), 25.0 * stars))
+    above = n.math("GREATER_THAN", sep.outputs["Z"], 0.5)
+    star = n.math("MULTIPLY", star, above)
+    col = n.new("ShaderNodeMix")
+    col.data_type = "RGBA"
+    col.blend_type = "ADD"
+    col.inputs["Factor"].default_value = 1.0
+    n.link(grad, col.inputs[6])
+    n.link(n.new("ShaderNodeCombineColor", Red=star, Green=star, Blue=star).outputs[0], col.inputs[7])
+    n.link(col.outputs[2], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 1.0
+    bpy.context.scene.world = w
+
+
+def curtain(name, points, z_bottom, height, mat, rows=2):
+    """A ribbon hanging from a path in plan: UV u along it, v up it."""
+    pts = np.asarray(points, dtype=np.float64)
+    count = len(pts)
+    verts, uvs = [], []
+    for r in range(rows):
+        t = r / (rows - 1)
+        for i, (x, y) in enumerate(pts):
+            zb = z_bottom + 6.0 * math.sin(i * 0.05 + x * 0.01)
+            # the rays lean slightly, as magnetic field lines do
+            verts.append((x + t * height * 0.08, y + t * height * 0.15, zb + t * height))
+            uvs.append((i / (count - 1), t))
+    faces = []
+    for r in range(rows - 1):
+        for i in range(count - 1):
+            a = r * count + i
+            faces.append((a, a + 1, a + 1 + count, a + count))
+    obj = mesh_from_arrays(name, verts, faces, mat, smooth=False, uvs=uvs)
+    obj.visible_shadow = False
+    return obj
+
+
+def aurora(centre_y, width, z_bottom, height, strength, seed, count=4, depth=70.0):
+    rng = random.Random(seed)
+    for k in range(count):
+        y0 = centre_y + k * depth / max(1, count - 1) * rng.uniform(0.7, 1.2)
+        phase, amp = rng.uniform(0, 6), rng.uniform(0.06, 0.12) * width
+        pts = []
+        for i in range(500):
+            t = i / 499
+            x = -width / 2 + t * width + rng.uniform(-0.2, 0.2) * 0
+            y = (y0 + amp * math.sin(t * 4.0 + phase) + 0.35 * amp * math.sin(t * 11 + phase * 2)
+                 + noise.noise(Vector((t * 6, k * 3.1, seed))) * amp * 0.3)
+            pts.append((x, y))
+        mat = aurora_material(f"aurora-{k}", strength * rng.uniform(0.6, 1.0), hue_shift=rng.uniform(0, 0.4))
+        curtain(f"aurora-{k}", pts, z_bottom + rng.uniform(-10, 15), height * rng.uniform(0.8, 1.2), mat)
+
+
+def aurora_fill(colour, energy, direction, angle=40, glossy=False):
+    """The diffuse glow of the whole aurora on the ground (a soft coloured sun)."""
+    data = bpy.data.lights.new("aurora-fill", "SUN")
+    data.energy = energy
+    data.color = colour
+    data.angle = math.radians(angle)
+    obj = c.link(bpy.data.objects.new("aurora-fill", data))
+    obj.rotation_euler = Vector(direction).normalized().to_track_quat("-Z", "Y").to_euler()
+    obj.visible_glossy = glossy  # no wide sun disc in the mirrors
+    return obj
+
+
+def camera(location, target, lens=28):
+    cam = bpy.data.cameras.new("camera")
+    cam.lens = lens
+    cam.clip_end = 3000
+    obj = c.link(bpy.data.objects.new("camera", cam))
+    obj.location = location
+    obj.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.camera = obj
+    return obj
+
+
+def hex_columns(name, centre, radius, rng, mat, col_r=0.55, h_min=1.0, h_max=8.0, falloff=1.0, seed=0, jitter=0.4, shape=2.0):
+    """Basalt organs: hexagonal prisms packed in a honeycomb, heights by noise."""
+    ang = [math.radians(30 + 60 * i) for i in range(6)]
+    tv = [(math.cos(a), math.sin(a), 0.0) for a in ang] + [(math.cos(a), math.sin(a), 1.0) for a in ang]
+    tf = [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)] + [tuple(range(11, 5, -1))]
+    tv = np.asarray(tv)
+    tv[:6, 2] = -2.0
+    pitch = col_r * math.sqrt(3) * 1.02
+    transforms = []
+    n_side = int(radius / pitch) + 2
+    for j in range(-n_side * 2, n_side * 2 + 1):
+        for i in range(-n_side, n_side + 1):
+            x = (i + 0.5 * (j % 2)) * pitch
+            y = j * pitch * math.sqrt(3) / 2
+            d = math.hypot(x, y) / radius
+            if d > 1.0 or rng.random() < 0.05:
+                continue
+            nval = noise.noise(Vector((x * 0.12, y * 0.12, seed))) * 0.5 + 0.5
+            h = (h_min + (h_max - h_min) * (1 - d ** shape) ** falloff * (0.55 + 0.6 * nval)) * (
+                1 + rng.uniform(-jitter, jitter))
+            m = trs((centre[0] + x, centre[1] + y, centre[2]), (col_r * 0.97, col_r * 0.97, max(0.3, h)), 0.0,
+                    (rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02)))
+            transforms.append(m)
+    return instances(name, tv, tf, np.asarray(transforms), mat, smooth=False)
+
+
+def spikes(name, clusters, mat, rng, pitch=0.32):
+    """Rosensweig instability: sharp cones in a hexagonal array over mounds of ferrofluid."""
+    seg, rings = 10, 7
+    tv, tf = [], []
+    for r in range(rings):
+        t = r / rings
+        rad = (1 - t) ** 1.7
+        for s in range(seg):
+            a = 2 * math.pi * s / seg
+            tv.append((rad * math.cos(a), rad * math.sin(a), t))
+    tv.append((0, 0, 1.0))
+    tip = len(tv) - 1
+    for r in range(rings - 1):
+        for s in range(seg):
+            a, b = r * seg + s, r * seg + (s + 1) % seg
+            tf.append((a, b, b + seg, a + seg))
+    for s in range(seg):
+        a, b = (rings - 1) * seg + s, (rings - 1) * seg + (s + 1) % seg
+        tf.append((a, b, tip))
+    tv = np.asarray(tv)
+    tv[:seg, 2] = -0.15  # sink the base into the mound
+    transforms = []
+    for (cx, cy, radius, peak) in clusters:
+        rot = rng.uniform(0, math.pi / 3)
+        cr, sr = math.cos(rot), math.sin(rot)
+        n_side = int(radius / pitch) + 2
+        for j in range(-n_side * 2, n_side * 2 + 1):
+            for i in range(-n_side, n_side + 1):
+                x0 = (i + 0.5 * (j % 2)) * pitch
+                y0 = j * pitch * math.sqrt(3) / 2
+                x, y = x0 * cr - y0 * sr, x0 * sr + y0 * cr
+                d = math.hypot(x, y) / radius
+                if d > 1.0:
+                    continue
+                env = math.exp(-d * d * 2.2)
+                h = peak * env * rng.uniform(0.85, 1.1)
+                if h < 0.05:
+                    continue
+                base = mound_height(d * radius, radius, peak)
+                transforms.append(trs((cx + x, cy + y, base), (pitch * 0.5, pitch * 0.5, h), rng.uniform(0, 6)))
+    return instances(name, tv, tf, np.asarray(transforms), mat)
+
+
+def mound_height(r, radius, peak):
+    return peak * 0.35 * math.exp(-(r / (radius * 0.8)) ** 2)
+
+
+def mounds(clusters, mat):
+    for k, (cx, cy, radius, peak) in enumerate(clusters):
+        def h(X, Y, cx=cx, cy=cy, radius=radius, peak=peak):
+            r = np.hypot(X - cx, Y - cy)
+            return peak * 0.35 * np.exp(-(r / (radius * 0.8)) ** 2) - 0.01
+        grid_terrain(f"mound-{k}", cx - radius * 1.8, cx + radius * 1.8, cy - radius * 1.8, cy + radius * 1.8,
+                     90, 90, h, mat)
+
+
+def monolith(name, base, size, mat, seed, lean=0.0):
+    """A lodestone: a tall cracked slab, tapering, rough."""
+    w, d, h = size
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=14, use_grid_fill=True)
+    off = Vector((seed * 3.1, seed * 1.7, seed * 0.3))
+    for v in bm.verts:
+        z = v.co.z + 0.5
+        taper = 1.0 - 0.35 * z
+        p = Vector((v.co.x * w, v.co.y * d, z * h))
+        disp = noise.fractal(p * 0.25 + off, 0.6, 2.0, 5) * 0.9 + noise.noise(p * 0.05 + off) * 1.2
+        v.co.x = v.co.x * w * taper + v.co.x * disp * 0.8 + lean * z * h
+        v.co.y = v.co.y * d * taper + v.co.y * disp * 0.8
+        v.co.z = z * h + (disp * 0.6 if z > 0.95 else 0) - 0.6
+    bmesh.ops.translate(bm, verts=bm.verts, vec=base)
+    return c.mesh_object(name, bm, mat, smooth=True)
+
+
+def boulder(name, loc, radius, mat, seed):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=radius)
+    off = Vector((seed, seed * 2.3, seed * 0.7))
+    for v in bm.verts:
+        v.co *= 1 + 0.3 * noise.noise(v.co * (1.5 / radius) + off)
+        v.co.z *= 0.75
+    bmesh.ops.translate(bm, verts=bm.verts, vec=loc)
+    return c.mesh_object(name, bm, mat)
+
+
+def pole_field(p, north, south):
+    """Field of a bar magnet modelled as two poles: out of `north`, into `south`."""
+    a = p - north
+    b = p - south
+    return (a / (np.linalg.norm(a, axis=-1, keepdims=True) ** 3 + 1e-9)
+            - b / (np.linalg.norm(b, axis=-1, keepdims=True) ** 3 + 1e-9))
+
+
+def field_filings(name, north, south, rng, mat, azimuths=34, polar=(0.12, 2.0, 9), step=0.09, tufts=4,
+                  start_radius=3.4, ground=12000, ground_radius=(4.0, 40.0), max_radius=30.0):
+    """Iron filings standing along the field lines of a lodestone: lines are
+    traced from the north pole (top of the stone) until they reach the ground.
+    Each filing is a thin prism along the local field."""
+    north, south = np.asarray(north, float), np.asarray(south, float)
+    dirs = []
+    for k in range(azimuths):
+        for j, alpha in enumerate(np.linspace(polar[0], polar[1], polar[2])):
+            phi = 2 * math.pi * (k + 0.5 * (j % 2) + rng.uniform(-0.2, 0.2)) / azimuths
+            a = alpha + rng.uniform(-0.04, 0.04)
+            dirs.append((math.sin(a) * math.cos(phi), math.sin(a) * math.sin(phi), math.cos(a)))
+    dirs = np.asarray(dirs)
+    pos = north + dirs * start_radius
+    alive = np.ones(len(pos), bool)
+    centres, tangents = [], []
+    nr = np.random.default_rng(rng.randint(0, 10 ** 6))
+    for it in range(1400):
+        B = pole_field(pos, north, south)
+        t = B / (np.linalg.norm(B, axis=1, keepdims=True) + 1e-12)
+        strength = np.linalg.norm(B, axis=1)
+        # filings thin out where the field weakens
+        keep = alive & (nr.random(len(pos)) < np.clip(strength * 260, 0.15, 1.0))
+        count = int(keep.sum())
+        for _ in range(tufts):
+            spread = 0.03 + 0.004 * np.linalg.norm(pos - north, axis=1, keepdims=True)
+            centres.append(pos[keep] + nr.normal(0, 1, (count, 3)) * spread[keep])
+            tangents.append(t[keep] + nr.normal(0, 0.1, (count, 3)))
+        pos = pos + t * step * (1 + 0.02 * np.linalg.norm(pos - north, axis=1, keepdims=True))
+        alive &= ((pos[:, 2] > 0.05) & (np.linalg.norm(pos - north, axis=1) < 90)
+                  & (np.linalg.norm(pos - south, axis=1) > start_radius))
+        if not alive.any():
+            break
+    # filings bristling on the ground around the stone, standing along the field
+    rad = np.minimum(ground_radius[0] + nr.exponential(7.0, ground), ground_radius[1])
+    phi = nr.uniform(0, 2 * math.pi, ground)
+    gp = np.stack([north[0] + rad * np.cos(phi), north[1] + rad * np.sin(phi), np.full(ground, 0.08)], 1)
+    gB = pole_field(gp + np.array([0, 0, 0.3]), north, south)
+    gB /= np.linalg.norm(gB, axis=1, keepdims=True)
+    gB[:, 2] = np.abs(gB[:, 2]) + 0.35  # stand up a little, as filings do on sand
+    centres.append(gp)
+    tangents.append(gB)
+    centres = np.concatenate(centres)
+    tangents = np.concatenate(tangents)
+    near = np.hypot(centres[:, 0] - north[0], centres[:, 1] - north[1]) < max_radius
+    centres, tangents = centres[near], tangents[near]
+    tangents /= np.linalg.norm(tangents, axis=1, keepdims=True) + 1e-9
+    n = len(centres)
+    up = np.where(np.abs(tangents[:, 2:3]) > 0.9, np.array([[1.0, 0, 0]]), np.array([[0, 0, 1.0]]))
+    n1 = np.cross(tangents, up)
+    n1 /= np.linalg.norm(n1, axis=1, keepdims=True)
+    n2 = np.cross(tangents, n1)
+    length = np.random.default_rng(1).uniform(0.10, 0.26, n)[:, None]
+    width = 0.014
+    verts = []
+    for end in (-0.5, 0.5):
+        for a in (0.0, 2.094, 4.189):
+            verts.append(centres + tangents * length * end + (n1 * math.cos(a) + n2 * math.sin(a)) * width
+                         * (0.35 if end > 0 else 1.0))
+    verts = np.stack(verts, 1).reshape(-1, 3)
+    base = (np.arange(n) * 6)[:, None]
+    tf = np.array([[0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]])
+    faces = (tf[None, :, :] + base[:, :, None]).reshape(-1, 4)
+    print("FILINGS", n)
+    return mesh_from_arrays(name, verts, faces, mat, smooth=False)
+
+
+def dunes_height(X, Y, amp=3.0, wavelength=26.0, seed=0, angle=0.36):
+    warp = fbm(X / 60, Y / 60, 3, seed) * 40
+    u = (X * math.sin(angle) + Y * math.cos(angle) + warp) / wavelength
+    f = u - np.floor(u)
+    # asymmetric dune: long windward slope, short steep lee face, sharp crest
+    profile = np.where(f < 0.78, f / 0.78, (1 - f) / 0.22)
+    profile = profile ** 1.6
+    big = fbm(X / 120, Y / 120, 3, seed + 5)
+    return amp * profile * (0.5 + big) + fbm(X / 15, Y / 15, 4, seed + 9) * 0.8
+
+
+# ---------------------------------------------------------------- shots
+
+def setup(samples=192):
+    scene = c.reset()
+    scene.cycles.samples = int(ARGS[ARGS.index("--samples") + 1]) if "--samples" in ARGS else samples
+    scene.cycles.transparent_max_bounces = 64
+    scene.cycles.max_bounces = 8
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.resolution_percentage = PERCENT
+    try:
+        scene.view_settings.look = "AgX - High Contrast"
+    except TypeError:
+        pass
+    return scene
+
+
+def shot_dunes():
+    scene = setup()
+    sky()
+    sand = black_sand(rough=0.3, metal=0.85)
+    def crest(Y, x0, amp, period, phase):
+        return x0 + amp * np.sin(Y / period + phase) + 0.12 * Y
+
+    def star_dune(X, Y, x0, amp, period, phase, H, wind, lee):
+        d = X - crest(Y, x0, amp, period, phase)
+        Hy = H * (0.75 + 0.5 * fbm(Y / 80, x0, 3, 4)) * smoothstep(-40, 10, Y)
+        windward = Hy * np.clip(1 + d / wind, 0, 1) ** 1.3
+        leeward = Hy * np.clip(1 - d / lee, 0, 1) ** 1.8
+        return np.where(d < 0, windward, leeward)
+
+    def h(X, Y):
+        return dunes_height(X, Y, 7.0, 42, 1, angle=-0.6) * (1 + np.maximum(Y, 0) / 400) - 0.5
+    grid_terrain("dunes", -700, 700, -40, 1400, 1500, 900, h, sand, ypow=2.4)
+    cam_x = 0.0
+    ys = np.linspace(-30, 0, 300)
+    hs = h(np.zeros_like(ys), ys)
+    cam_y = float(ys[np.argmax(hs)])
+    eye = float(hs.max()) + 2.0
+    # basalt organs on the horizon, faint against the aurora
+    rng = random.Random(5)
+    bas = basalt()
+    hex_columns("organs-a", (-120, 420, 2), 26, rng, bas, col_r=1.4, h_min=6, h_max=70, seed=1, jitter=0.06, shape=4)
+    hex_columns("organs-b", (160, 520, 2), 18, rng, bas, col_r=1.4, h_min=4, h_max=45, seed=2, jitter=0.06, shape=3)
+    hex_columns("organs-c", (-30, 600, 2), 12, rng, bas, col_r=1.4, h_min=3, h_max=26, seed=3, jitter=0.08)
+    stone = lodestone()
+    # a line of lodestone menhirs leads the eye across the dunes
+    for k, (x, y, hh) in enumerate(((-9, 24, 8), (-1, 46, 14), (13, 80, 11), (30, 128, 19), (62, 200, 14))):
+        z = float(h(np.array([x * 1.0]), np.array([y * 1.0]))[0])
+        monolith(f"menhir-{k}", (x, y, z - 0.5), (hh * 0.28, hh * 0.2, hh), stone, 10 + k, lean=0.03 * (k % 3 - 1))
+    for k, (x, y, r) in enumerate(((9, 30, 1.6), (-22, 70, 3.0), (30, 120, 4.0))):
+        boulder(f"stone-{k}", (x, y, float(h(np.array([x * 1.0]), np.array([y * 1.0]))[0]) + r * 0.2), r, stone, k + 3)
+    aurora(centre_y=700, width=2600, z_bottom=70, height=330, strength=0.55, seed=11, count=3, depth=350)
+    aurora(centre_y=300, width=900, z_bottom=150, height=200, strength=0.25, seed=12, count=1, depth=100)
+    aurora_fill((0.25, 1.0, 0.5), 1.6, (0.0, -0.7, -0.3))
+    aurora_fill((0.6, 0.3, 1.0), 9.0, (-1.0, 0.35, -0.14), angle=6, glossy=True)
+    camera((cam_x, cam_y, eye), (10, cam_y + 200, eye + 30), lens=22)
+    scene.view_settings.exposure = 0.9
+
+
+def shot_lake():
+    scene = setup()
+    sky()
+    fluid = ferrofluid()
+    sand = black_sand()
+    # the lake: a still mirror; the shores rise around it
+    grid_terrain("lake", -300, 300, -40, 500, 4, 4, lambda X, Y: X * 0, fluid)
+
+    def shore(X, Y):
+        rn = np.hypot(X / 160, (Y - 80) / 125) + (fbm(X / 40, Y / 40, 4, 3) - 0.5) * 0.35
+        rim = smoothstep(0.88, 1.15, rn)
+        return rim * (1.5 + dunes_height(X, Y, 2.5, 24, 4)) - 0.4
+    grid_terrain("shores", -500, 500, -60, 900, 600, 600, shore, sand, ypow=1.5)
+    rng = random.Random(9)
+    clusters = [(0.8, 4.5, 2.4, 1.5), (-6.5, 11.0, 2.0, 1.0), (7.5, 16.0, 3.4, 1.8), (-14.0, 26.0, 4.0, 1.5),
+                (2.0, 32.0, 2.5, 1.0), (20.0, 40.0, 5.0, 2.0), (-30, 60, 6.0, 2.2)]
+    mounds(clusters, fluid)
+    spikes("spikes", clusters, fluid, rng, pitch=0.30)
+    # a lodestone on the far shore
+    monolith("lodestone", (44, 175, 3.0), (11, 8, 52), lodestone(), 2, lean=0.05)
+    boulder("stone-2", (-4, 170, 4.0), 5.0, lodestone(), 5)
+    boulder("stone-3", (62, 168, 3.5), 3.0, lodestone(), 6)
+    aurora(centre_y=650, width=2600, z_bottom=22, height=340, strength=1.0, seed=21, count=3, depth=300)
+    aurora_fill((0.25, 1.0, 0.5), 0.6, (0.0, -0.6, -0.35))
+    aurora_fill((0.6, 0.3, 1.0), 6.0, (-1.0, 0.35, -0.16), angle=6, glossy=True)
+    camera((-1.5, -7, 2.3), (1, 60, 6.0), lens=24)
+    scene.view_settings.exposure = 0.4
+
+
+def shot_monolith():
+    scene = setup()
+    sky()
+    sand = black_sand()
+    grid_terrain("ground", -220, 220, -40, 400, 440, 440, lambda X, Y: dunes_height(X, Y, 1.4, 18, 7)
+                 * smoothstep(8, 30, np.hypot(X, Y - 30)) - 0.3, sand)
+    stone = lodestone()
+    monolith("lodestone", (0, 30, 0), (9.5, 6.5, 25), stone, 4, lean=0.04)
+    rng = random.Random(3)
+    for k in range(7):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(9, 20)
+        boulder(f"shard-{k}", (math.cos(a) * r, 30 + math.sin(a) * r, 0.2), rng.uniform(0.4, 1.3), stone, k)
+    field_filings("filings", (0.8, 30, 21.5), (0, 30, 3.0), rng, filings_material(), azimuths=36,
+                  polar=(0.2, 1.9, 10), tufts=5, start_radius=4.6, ground_radius=(5.5, 26.0))
+    bas = basalt()
+    hex_columns("organs", (120, 330, -1), 18, rng, bas, col_r=1.6, h_min=4, h_max=36, falloff=0.6, seed=4)
+    aurora(centre_y=520, width=2600, z_bottom=40, height=380, strength=1.0, seed=31, count=3, depth=300)
+    aurora_fill((0.3, 1.0, 0.55), 0.6, (0.1, -0.6, -0.4))
+    aurora_fill((0.65, 0.3, 1.0), 7.0, (-1.0, 0.3, -0.2), angle=6, glossy=True)
+    camera((-13, -20, 1.6), (0, 30, 17.0), lens=20)
+    scene.view_settings.exposure = 0.4
+
+
+def shot_plateau():
+    scene = setup()
+    sky()
+    sand = black_sand()
+    rock = hematite()
+
+    table = [(-75, 150, 55, 30), (95, 210, 65, 42), (10, 430, 110, 26), (30, 95, 11, 30), (-30, 260, 22, 36)]
+
+    def mesas(X, Y):
+        h = X * 0.0
+        for k, (cx, cy, r, top) in enumerate(table):
+            d = np.hypot(X - cx, Y - cy) / r + (fbm(X / 18 + k, Y / 18, 4, 20 + k) - 0.5) * 0.45
+            cliff = smoothstep(1.0, 0.94, d)
+            talus = smoothstep(1.35, 0.98, d) ** 1.6 * 0.28
+            h = np.maximum(h, top * np.maximum(cliff, talus) * (0.92 + 0.12 * fbm(X / 30, Y / 30, 3, k)))
+        layer = 3.0
+        q = h / layer
+        h = (np.floor(q) + smoothstep(0.62, 1.0, q - np.floor(q))) * layer
+        return h + fbm(X / 2.5, Y / 2.5, 3, 8) * 0.6 * smoothstep(0.5, 3, h) - 0.6
+    grid_terrain("mesas", -400, 400, 0, 700, 900, 800, mesas, rock, ypow=1.4)
+    def floor(X, Y):
+        dip = np.exp(-((X + 2) ** 2 / 60 + (Y - 11) ** 2 / 25))
+        return dunes_height(X, Y, 0.8, 14, 2) * (1 - dip) - 0.4 - 1.4 * dip
+    grid_terrain("floor", -260, 260, -30, 460, 500, 420, floor, sand, ypow=1.8)
+    # a ferrofluid pool in the foreground holds the aurora
+    grid_terrain("pool", -20, 16, 0, 24, 3, 3, lambda X, Y: X * 0 - 0.55, ferrofluid())
+    rng = random.Random(17)
+    bas = basalt()
+    hex_columns("organs-1", (14, 26, -0.6), 7.0, rng, bas, col_r=0.45, h_min=0.4, h_max=15, falloff=1.0, seed=5,
+                jitter=0.06, shape=5.0)
+    hex_columns("organs-2", (-17, 36, -0.6), 4.0, rng, bas, col_r=0.45, h_min=0.4, h_max=6, seed=6, jitter=0.1,
+                shape=3.0)
+    hex_columns("organs-3", (-1, 70, -0.6), 9.0, rng, bas, col_r=0.55, h_min=1, h_max=26, falloff=1.0, seed=7,
+                jitter=0.05, shape=6.0)
+    aurora(centre_y=750, width=2800, z_bottom=60, height=380, strength=1.1, seed=41, count=3, depth=300)
+    aurora_fill((0.3, 1.0, 0.55), 0.7, (0.1, -0.6, -0.4))
+    aurora_fill((0.7, 0.3, 1.0), 4.5, (-1.0, 0.3, -0.22), angle=6, glossy=True)
+    camera((-3, -7, 2.6), (4, 60, 9.0), lens=20)
+    scene.view_settings.exposure = 0.4
+
+
+# ================================================================ game assets
+# Jobs: icons, rocks, planet. Raw renders go to tools/build/raw/ (like
+# tools/render.py); tools/make_magneta_world.py crops them into graphics/.
+
+RAW = os.path.join(HERE, "build", "raw")
+PX_PER_TILE = 64
+
+
+def render_to(path, samples):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    scene = bpy.context.scene
+    scene.cycles.samples = samples
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def fresh():
+    scene = c.reset()
+    c.MATS.clear()
+    c.SCALE = 1.0
+    scene.render.film_transparent = True
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.resolution_percentage = 100
+    scene.cycles.transparent_max_bounces = 32
+    return scene
+
+
+def studio_world(strength=1.0):
+    """Icon studio: dark floor, a cool violet-grey sky, a teal band at the
+    horizon, so glossy black catches aurora-coloured highlights."""
+    w = bpy.data.worlds.new("studio")
+    w.use_nodes = True
+    n = Nodes(w)
+    bg = w.node_tree.nodes["Background"]
+    co = n.new("ShaderNodeTexCoord").outputs["Generated"]
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=co)
+    grad = n.ramp(sep.outputs["Z"], [(0.0, (0.01, 0.01, 0.012)), (0.48, (0.05, 0.06, 0.07)),
+                                     (0.53, (0.10, 0.45, 0.32)), (0.6, (0.25, 0.18, 0.55)),
+                                     (1.0, (0.5, 0.48, 0.62))])
+    n.link(grad, bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = strength
+    bpy.context.scene.world = w
+
+
+def area(location, target, energy, colour, size=2.0):
+    data = bpy.data.lights.new("area", "AREA")
+    data.energy = energy
+    data.color = colour
+    data.size = size
+    obj = c.link(bpy.data.objects.new("area", data))
+    obj.location = location
+    obj.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+    return obj
+
+
+def frame_and_render(path, pixels=512, samples=128, yaw=25, pitch=35, margin=2.2):
+    """Orthographic 3/4 view framing every mesh (as tools/render.py's icons)."""
+    scene = bpy.context.scene
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(corner) for o in scene.objects if o.type in ("MESH", "CURVE")
+           for corner in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    centre, radius = (lo + hi) / 2, (hi - lo).length / 2
+    cam = bpy.data.cameras.new("camera")
+    cam.type = "ORTHO"
+    cam.ortho_scale = radius * margin
+    obj = c.link(bpy.data.objects.new("camera", cam))
+    y, p = math.radians(yaw), math.radians(pitch)
+    direction = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
+    obj.location = centre + direction * 30
+    obj.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = obj
+    scene.render.resolution_x = scene.render.resolution_y = pixels
+    render_to(path, samples)
+
+
+def icon_lights():
+    studio_world(1.3)
+    sun = bpy.data.lights.new("key", "SUN")
+    sun.energy = 4.0
+    sun.color = (1.0, 0.95, 0.9)
+    sun.angle = math.radians(6)
+    key = c.link(bpy.data.objects.new("key", sun))
+    key.rotation_euler = Vector((0.6, 0.35, -0.75)).normalized().to_track_quat("-Z", "Y").to_euler()
+    area((-3, 4, 3), (0, 0, 0.3), 300, (0.55, 0.3, 1.0), size=3)    # violet rim from behind
+    area((4, 3, 1.5), (0, 0, 0.3), 160, (0.2, 1.0, 0.6), size=2)     # aurora-green kicker
+
+
+def magnetite_mat():
+    m, n, b = new_material("magnetite")
+    co = obj_coords(n)
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=18.0, Detail=6.0)
+    n.link(n.mix(grain.outputs["Fac"], (0.16, 0.165, 0.19), (0.26, 0.27, 0.30)), b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.95
+    n.link(n.mixf(grain.outputs["Fac"], 0.18, 0.32), b.inputs["Roughness"])
+    # growth striations across the octahedron faces
+    wave = n.new("ShaderNodeTexWave", Vector=co, Scale=14.0, Distortion=1.5, Detail=1.0)
+    bump = n.new("ShaderNodeBump", Height=wave.outputs["Fac"], Strength=0.12, Distance=0.01)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def octahedron(loc, size, rot, mat, stretch=1.0):
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, stretch), (0, 0, -stretch))]
+    for a, b_, cc in ((0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)):
+        bm.faces.new((vs[a], vs[b_], vs[cc]))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.035, segments=2, affect="EDGES")
+    bmesh.ops.scale(bm, verts=bm.verts, vec=(size, size, size))
+    obj = c.mesh_object("octahedron", bm, mat, smooth=False)
+    obj.location = loc
+    obj.rotation_euler = rot
+    return obj
+
+
+def lumpy(name, loc, radius, mat, seed, squash=0.7, rough=0.3, subdiv=4):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=radius)
+    off = Vector((seed * 1.3, seed * 2.1, seed * 0.7))
+    for v in bm.verts:
+        v.co *= 1 + rough * noise.noise(v.co * (1.8 / radius) + off) + 0.1 * noise.noise(v.co * (6 / radius) + off)
+        v.co.z *= squash
+    bmesh.ops.translate(bm, verts=bm.verts, vec=loc)
+    return c.mesh_object(name, bm, mat)
+
+
+def icon_magnetite():
+    mat = magnetite_mat()
+    lumpy("matrix", (0, 0, -0.1), 0.6, lodestone(), 3, squash=0.35)
+    rng = random.Random(4)
+    octahedron((0.05, 0.0, 0.45), 0.58, (0.35, 0.2, 0.7), mat)
+    octahedron((-0.5, 0.25, 0.25), 0.34, (0.6, -0.3, 0.2), mat)
+    octahedron((0.5, -0.3, 0.2), 0.3, (-0.4, 0.5, 1.1), mat)
+    for _ in range(5):
+        octahedron((rng.uniform(-0.6, 0.6), rng.uniform(-0.5, 0.5), 0.15), rng.uniform(0.08, 0.14),
+                   (rng.uniform(0, 3), rng.uniform(0, 3), rng.uniform(0, 3)), mat)
+
+
+def monazite_mat(dark=False):
+    m, n, b = new_material("monazite-dark" if dark else "monazite")
+    co = obj_coords(n)
+    v = n.new("ShaderNodeTexNoise", Vector=co, Scale=9.0, Detail=4.0)
+    lo, hi = ((0.14, 0.045, 0.02), (0.30, 0.10, 0.035)) if dark else ((0.36, 0.17, 0.05), (0.62, 0.36, 0.11))
+    n.link(n.mix(v.outputs["Fac"], lo, hi), b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.28
+    b.inputs["Subsurface Weight"].default_value = 0.4
+    b.inputs["Subsurface Radius"].default_value = (0.4, 0.15, 0.05)
+    b.inputs["Subsurface Scale"].default_value = 0.03
+    return m
+
+
+def prism(loc, radius, length, rot, mat, sides=6):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=radius, radius2=radius, depth=length)
+    for v in bm.verts:  # wedge tip, as monazite crystals end
+        if v.co.z > 0:
+            v.co.x *= 0.55
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=radius * 0.08, segments=1, affect="EDGES")
+    obj = c.mesh_object("prism", bm, mat, smooth=False)
+    obj.location = loc
+    obj.rotation_euler = rot
+    return obj
+
+
+def icon_monazite():
+    rng = random.Random(9)
+    grains = [monazite_mat(), monazite_mat(True)]
+    sand = black_sand(rough=0.4, metal=0.6)
+    for i in range(320):
+        r = rng.uniform(0, 0.8) ** 0.8
+        a = rng.uniform(0, 2 * math.pi)
+        x, y = r * math.cos(a), r * math.sin(a) * 0.8
+        z = 0.5 * math.exp(-(r / 0.55) ** 2) + rng.uniform(-0.02, 0.04)
+        mat = sand if rng.random() < 0.18 else grains[rng.random() < 0.3]
+        lumpy("grain", (x, y, z), rng.uniform(0.045, 0.085), mat, i, squash=0.8, rough=0.35, subdiv=2)
+    prism((0.1, 0.05, 0.62), 0.1, 0.42, (0.5, 0.3, 0.4), grains[0])
+    prism((-0.25, -0.05, 0.5), 0.07, 0.3, (-0.6, 0.4, 1.0), grains[0])
+
+
+def mica_mat(rough=0.12):
+    m, n, b = new_material("mica")
+    co = obj_coords(n)
+    v = n.new("ShaderNodeTexNoise", Vector=co, Scale=4.0, Detail=3.0)
+    n.link(n.mix(v.outputs["Fac"], (0.30, 0.22, 0.12), (0.55, 0.46, 0.32)), b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.6
+    sparkle = n.new("ShaderNodeTexVoronoi", Vector=co, Scale=40.0)
+    bump = n.new("ShaderNodeBump", Height=sparkle.outputs["Distance"], Strength=0.15, Distance=0.01)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Coat Weight"].default_value = 0.4
+    if "Thin Film Thickness" in b.inputs:
+        b.inputs["Thin Film Thickness"].default_value = 520.0
+        b.inputs["Thin Film IOR"].default_value = 1.58
+    return m
+
+
+def sheet_outline(rng, radius):
+    """A pseudo-hexagonal mica outline, chipped."""
+    pts = []
+    for i in range(6):
+        for k in range(3):
+            a = math.radians(60 * i + 20 * k)
+            r = radius * (1.0 if k == 0 else 0.93) * rng.uniform(0.92, 1.04)
+            pts.append((r * math.cos(a), r * math.sin(a)))
+    return pts
+
+
+def mica_sheet(rng, radius, thickness, mat):
+    bm = bmesh.new()
+    verts = [bm.verts.new((x, y, 0)) for x, y in sheet_outline(rng, radius)]
+    face = bm.faces.new(verts)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    moved = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=moved, vec=(0, 0, thickness))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return c.mesh_object("sheet", bm, mat, smooth=False)
+
+
+def icon_mica():
+    rng = random.Random(5)
+    mat, edge = mica_mat(0.22), mica_mat(0.5)
+    z = 0.0
+    for i in range(14):
+        th = rng.uniform(0.022, 0.035)
+        obj = mica_sheet(rng, 0.85 - i * 0.012, th, mat if i % 3 else edge)
+        obj.location = (rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), z)
+        obj.rotation_euler = (0, 0, rng.uniform(-0.12, 0.12))
+        z += th
+    # the top sheet peels off, catching the light
+    top = mica_sheet(rng, 0.7, 0.025, mat)
+    top.location = (0.25, -0.1, z + 0.15)
+    top.rotation_euler = (math.radians(-18), math.radians(12), 0.4)
+
+
+def spike_template(seg=12, rings=8):
+    tv, tf = [], []
+    for r in range(rings):
+        t = r / rings
+        rad = (1 - t) ** 1.6
+        for s in range(seg):
+            a = 2 * math.pi * s / seg
+            tv.append((rad * math.cos(a), rad * math.sin(a), t))
+    tv.append((0, 0, 1.0))
+    tip = len(tv) - 1
+    for r in range(rings - 1):
+        for s in range(seg):
+            a, b_ = r * seg + s, r * seg + (s + 1) % seg
+            tf.append((a, b_, b_ + seg, a + seg))
+    for s in range(seg):
+        a, b_ = (rings - 1) * seg + s, (rings - 1) * seg + (s + 1) % seg
+        tf.append((a, b_, tip))
+    tv = np.asarray(tv)
+    tv[:seg, 2] = -0.2
+    return tv, tf
+
+
+def icon_ferrofluid():
+    """A drop of ferrofluid on a magnet: a black mirror bristling with spikes."""
+    mat = ferrofluid()
+    rng = random.Random(2)
+
+    rr, aa = np.meshgrid(np.linspace(0, 1.0, 60), np.linspace(0, 2 * math.pi, 97)[:-1])
+    zz = 0.34 * np.exp(-(rr / 0.6) ** 2) * (1 - rr ** 6) - 0.0
+    verts = np.stack([rr * np.cos(aa), rr * np.sin(aa), zz], -1).reshape(-1, 3)
+    na, nrad = rr.shape
+    idx = np.arange(na * nrad).reshape(na, nrad)
+    nxt = np.roll(idx, -1, axis=0)
+    faces = np.stack([idx[:, :-1].ravel(), idx[:, 1:].ravel(), nxt[:, 1:].ravel(), nxt[:, :-1].ravel()], -1)
+    mesh_from_arrays("drop", verts, faces, mat)
+    tv, tf = spike_template()
+    pitch = 0.3
+    transforms = []
+    for j in range(-6, 7):
+        for i in range(-6, 7):
+            x = (i + 0.5 * (j % 2)) * pitch
+            y = j * pitch * math.sqrt(3) / 2
+            d = math.hypot(x, y)
+            if d > 0.8:
+                continue
+            hgt = 1.0 * math.exp(-(d / 0.55) ** 2) * rng.uniform(0.9, 1.05)
+            base = 0.34 * math.exp(-(d / 0.6) ** 2) * (1 - d ** 6)
+            if hgt < 0.15:
+                continue
+            transforms.append(trs((x, y, base), (pitch * 0.45, pitch * 0.45, hgt), rng.uniform(0, 6)))
+    instances("spikes", tv, tf, np.asarray(transforms), mat)
+
+
+ICONS = {
+    "magneta-magnetite": icon_magnetite,
+    "magneta-monazite": icon_monazite,
+    "magneta-mica": icon_mica,
+    "magneta-ferrofluid": icon_ferrofluid,
+}
+
+
+def job_icons():
+    names = ARGS[ARGS.index("--names") + 1].split(",") if "--names" in ARGS else None
+    for name, build in ICONS.items():
+        if names and name not in names:
+            continue
+        fresh()
+        build()
+        icon_lights()
+        frame_and_render(os.path.join(RAW, "icons", name + ".png"), pitch={"magneta-ferrofluid": 34, "magneta-mica": 48}.get(name, 35))
+
+
+# ---------------------------------------------------------------- the lodestone rock (Factorio projection)
+
+def projection_passes(name, build, canvas_tiles, sun_strength=3.2):
+    """Color and shadow passes on a square canvas centred on the entity
+    (copied from tools/render.py, without the glow pass)."""
+    scene = fresh()
+    build()
+    meshes = [o for o in scene.objects if o.type in ("MESH", "CURVE", "META")]
+    me = bpy.data.meshes.new("ground")
+    me.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
+    ground = c.link(bpy.data.objects.new("ground", me))
+    ground.is_shadow_catcher = True
+    c.world(False)
+    c.sun(sun_strength, (0.7, -0.25, -0.7), (1.0, 0.92, 0.82))
+    # a faint violet fill from the aurora side, so the black stone keeps its shape
+    fill = bpy.data.lights.new("fill", "SUN")
+    fill.energy = 0.6
+    fill.color = (0.6, 0.45, 1.0)
+    fill.use_shadow = False
+    fobj = c.link(bpy.data.objects.new("sun-fill", fill))
+    fobj.rotation_euler = Vector((-0.6, 0.5, -0.5)).normalized().to_track_quat("-Z", "Y").to_euler()
+    c.stretch_all()
+    c.factorio_camera(canvas_tiles, (canvas_tiles * PX_PER_TILE,) * 2, centre=(0, 0))
+    out = os.path.join(RAW, name)
+    ground.hide_render = True
+    render_to(os.path.join(out, "color.png"), 128)
+    ground.hide_render = False
+    for obj in meshes:
+        obj.visible_camera = False
+    render_to(os.path.join(out, "shadow.png"), 48)
+
+
+def orient(dirs):
+    dirs = dirs / (np.linalg.norm(dirs, axis=1, keepdims=True) + 1e-9)
+    up = np.where(np.abs(dirs[:, 2:3]) > 0.9, np.array([[1.0, 0, 0]]), np.array([[0, 0, 1.0]]))
+    n1 = np.cross(dirs, up)
+    n1 /= np.linalg.norm(n1, axis=1, keepdims=True)
+    return dirs, n1, np.cross(dirs, n1)
+
+
+def filings_mesh(name, centres, tangents, lengths, mat, width=0.016):
+    t, n1, n2 = orient(tangents)
+    n = len(centres)
+    L = lengths[:, None]
+    verts = []
+    for end in (-0.5, 0.5):
+        for a in (0.0, 2.094, 4.189):
+            verts.append(centres + t * L * end + (n1 * math.cos(a) + n2 * math.sin(a)) * width * (0.4 if end > 0 else 1.0))
+    verts = np.stack(verts, 1).reshape(-1, 3)
+    base = (np.arange(n) * 6)[:, None]
+    tf = np.array([[0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]])
+    faces = (tf[None, :, :] + base[:, :, None]).reshape(-1, 4)
+    return mesh_from_arrays(name, verts, faces, mat, smooth=False)
+
+
+def rock_filings(height, rng, count=1400, reach=0.55):
+    """Filings bristling around the stone's top pole, along a dipole field
+    (north pole just under the top, south pole under the ground)."""
+    north = np.array([0.0, 0.0, height * 0.85])
+    south = np.array([0.0, 0.0, -height * 1.4])
+    nr = np.random.default_rng(rng.randint(0, 10 ** 6))
+    phi = nr.uniform(0, 2 * math.pi, count)
+    a = nr.uniform(0.0, 1.0, count) ** 1.5 * 1.3
+    pos = north + np.stack([np.sin(a) * np.cos(phi), np.sin(a) * np.sin(phi), np.cos(a)], 1) * height * 0.2
+    centres, tangents = [], []
+    steps = nr.integers(1, 6, count)
+    for k in range(6):
+        B = pole_field(pos, north, south)
+        tt = B / (np.linalg.norm(B, axis=1, keepdims=True) + 1e-12)
+        live = steps > k
+        centres.append(pos[live])
+        tangents.append(tt[live] + nr.normal(0, 0.08, (int(live.sum()), 3)))
+        pos = pos + tt * reach * 0.07
+    centres, tangents = np.concatenate(centres), np.concatenate(tangents)
+    keep = centres[:, 2] > 0.05
+    centres, tangents = centres[keep], tangents[keep]
+    lengths = nr.uniform(0.05, 0.11, len(centres))
+    filings_mesh("filings", centres, tangents, lengths, filings_material(), width=0.012)
+
+
+def rock_material():
+    """The lodestone in game: iron-grey magnetite, metallic sheen, rust patches.
+    Lighter than the concept stone so it reads on the black sand."""
+    m, n, b = new_material("lodestone-rock")
+    co = obj_coords(n)
+    patches = n.new("ShaderNodeTexNoise", Vector=co, Scale=1.6, Detail=8.0, Roughness=0.65)
+    rustf = n.new("ShaderNodeRGBToBW", Color=n.ramp(patches.outputs["Fac"], [(0.55, (0, 0, 0)), (0.66, (1, 1, 1))])).outputs[0]
+    grain = n.new("ShaderNodeTexNoise", Vector=co, Scale=14.0, Detail=10.0)
+    rust_col = n.mix(grain.outputs["Fac"], (0.20, 0.06, 0.02), (0.38, 0.13, 0.04))
+    dark = n.mix(grain.outputs["Fac"], (0.055, 0.056, 0.064), (0.13, 0.13, 0.145))
+    n.link(n.mix(rustf, dark, rust_col), b.inputs["Base Color"])
+    n.link(n.mixf(rustf, 0.7, 0.0), b.inputs["Metallic"])
+    n.link(n.mixf(rustf, 0.4, 0.85), b.inputs["Roughness"])
+    bump = n.new("ShaderNodeBump", Height=grain.outputs["Fac"], Strength=0.35, Distance=0.03)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def lodestone_rock(seed, size, menhir=False):
+    rng = random.Random(seed)
+    mat = rock_material()
+    w, d, h = size
+    bm = bmesh.new()
+    # few facets: broken stone, not a potato
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    off = Vector((seed * 1.7, seed * 0.9, seed * 2.3))
+    for v in bm.verts:
+        p = v.co.copy()
+        disp = noise.noise(p * 1.1 + off) * 0.25 + noise.noise(p * 2.6 + off) * 0.08
+        v.co = p * (1 + disp)
+        z = max(v.co.z, -0.15)
+        v.co.x *= w
+        v.co.y *= d
+        v.co.z = (z + 0.15) / 1.15 * h
+        if menhir:
+            taper = 1 - 0.4 * v.co.z / h
+            v.co.x *= taper
+            v.co.y *= taper
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    for v in bm.verts:
+        v.co += Vector((noise.noise(v.co * 5 + off), noise.noise(v.co * 5 + off + Vector((3, 0, 0))),
+                        noise.noise(v.co * 5 + off + Vector((0, 7, 0))))) * 0.035
+    obj = c.mesh_object("lodestone", bm, mat, smooth=False)
+    obj.location = (0, 0, -0.05)
+    # broken pieces at its foot
+    for i in range(rng.randint(2, 4)):
+        a = rng.uniform(0, 2 * math.pi)
+        r = max(w, d) * rng.uniform(0.95, 1.25)
+        lumpy("chip", (r * math.cos(a), r * math.sin(a) * 0.8, 0.0), rng.uniform(0.09, 0.18), mat, seed * 10 + i,
+              squash=0.6, subdiv=1).data.shade_flat()
+    rock_filings(h, rng, count=1300 if menhir else 1000, reach=min(h, 1.2) * 0.6)
+
+
+ROCKS = [
+    (11, (0.95, 0.75, 0.95), False),
+    (23, (0.85, 0.85, 0.75), False),
+    (37, (1.05, 0.7, 1.1), False),
+    (41, (0.55, 0.45, 2.3), True),
+]
+
+
+def job_rocks():
+    for i, (seed, size, menhir) in enumerate(ROCKS, start=1):
+        projection_passes(f"magneta-lodestone-{i}", lambda s=seed, z=size, m=menhir: lodestone_rock(s, z, m),
+                          8 if menhir else 4)
+
+
+# ---------------------------------------------------------------- planet
+
+def planet_surface():
+    """Magneta from space: black sand, dark red hematite plateaus, glossy
+    black ferrofluid seas, the faint grain of the dunes."""
+    m, n, b = new_material("magneta-planet")
+    co = obj_coords(n)
+    land = n.new("ShaderNodeTexNoise", Vector=co, Scale=1.7, Detail=8.0, Distortion=0.35)
+    seas = n.ramp(land.outputs["Fac"], [(0.40, (1, 1, 1)), (0.43, (0, 0, 0))])
+    seasf = n.new("ShaderNodeRGBToBW", Color=seas).outputs[0]
+    plates = n.new("ShaderNodeTexNoise", Vector=co, Scale=3.2, Detail=5.0, Distortion=1.2)
+    hem = n.ramp(plates.outputs["Fac"], [(0.56, (0, 0, 0)), (0.64, (1, 1, 1))])
+    hemf = n.new("ShaderNodeRGBToBW", Color=hem).outputs[0]
+    dunes = n.new("ShaderNodeTexNoise", Vector=co, Scale=14.0, Detail=6.0, Distortion=2.0)
+    sand = n.mix(dunes.outputs["Fac"], (0.014, 0.014, 0.017), (0.05, 0.048, 0.056))
+    red = n.mix(plates.outputs["Fac"], (0.07, 0.012, 0.008), (0.16, 0.03, 0.014))
+    ground = n.mix(hemf, sand, red)
+    col = n.mix(seasf, ground, (0.004, 0.004, 0.008))
+    n.link(col, b.inputs["Base Color"])
+    n.link(n.mixf(seasf, 0.62, 0.06), b.inputs["Roughness"])
+    n.link(n.mixf(seasf, 0.35, 0.0), b.inputs["Metallic"])
+    bump = n.new("ShaderNodeBump", Height=plates.outputs["Fac"], Strength=0.25, Distance=0.02)
+    n.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def air_material():
+    m = bpy.data.materials.new("air")
+    m.use_nodes = True
+    n = Nodes(m)
+    nodes = m.node_tree.nodes
+    nodes.remove(nodes["Principled BSDF"])
+    out = nodes["Material Output"]
+    weight = n.new("ShaderNodeLayerWeight", Blend=0.25)
+    rim = n.new("ShaderNodeMapRange", Value=weight.outputs["Facing"], **{"From Min": 0.55, "From Max": 1.0})
+    # the whole polar sky glows green under the ovals
+    obj = n.new("ShaderNodeTexCoord").outputs["Object"]
+    z = n.math("ABSOLUTE", n.new("ShaderNodeSeparateXYZ", Vector=obj).outputs["Z"])
+    polar = n.new("ShaderNodeMapRange", Value=z, **{"From Min": 0.8, "From Max": 0.97}).outputs[0]
+    colour = n.mix(polar, (0.42, 0.25, 1.0), (0.15, 1.0, 0.45))
+    emit = n.new("ShaderNodeEmission", Color=colour, Strength=0.9)
+    halo = n.math("MAXIMUM", rim.outputs[0], n.math("MULTIPLY", polar, 0.12))
+    mix = n.new("ShaderNodeMixShader", Fac=halo)
+    n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+    n.link(emit.outputs[0], mix.inputs[2])
+    n.link(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def oval_material(name, strength, seed):
+    """Auroral oval seen from space: a continuous glowing ribbon, green at
+    its foot, violet then magenta higher up, streaked by rays."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = Nodes(m)
+    nodes = m.node_tree.nodes
+    nodes.remove(nodes["Principled BSDF"])
+    out = nodes["Material Output"]
+    uv = n.new("ShaderNodeTexCoord").outputs["UV"]
+    sep = n.new("ShaderNodeSeparateXYZ", Vector=uv)
+    u, v = sep.outputs["X"], sep.outputs["Y"]
+    colour = n.ramp(v, [(0.0, AURORA_GREEN), (0.14, AURORA_GREEN), (0.3, AURORA_TEAL), (0.48, AURORA_VIOLET),
+                        (0.85, AURORA_MAGENTA), (1.0, AURORA_MAGENTA)])
+    profile = n.new("ShaderNodeRGBToBW", Color=n.ramp(v, [(0.0, (0, 0, 0)), (0.04, (1.5, 1.5, 1.5)),
+                                                          (0.25, (0.8, 0.8, 0.8)), (0.7, (0.6, 0.6, 0.6)),
+                                                          (1.0, (0, 0, 0))])).outputs[0]
+    rays = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=4.0)
+    n.link(n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", u, 260.0), Y=n.math("MULTIPLY", v, 0.8), Z=seed)
+           .outputs[0], rays.inputs["Vector"])
+    surge = n.new("ShaderNodeTexNoise", Scale=1.0, Detail=1.0)
+    n.link(n.new("ShaderNodeCombineXYZ", X=n.math("MULTIPLY", u, 12.0), Y=seed, Z=0.0).outputs[0], surge.inputs["Vector"])
+    k = n.math("MULTIPLY", profile, n.math("POWER", rays.outputs["Fac"], 2.0))
+    k = n.math("MULTIPLY", k, n.math("ADD", n.math("MULTIPLY", surge.outputs["Fac"], 2.0), 0.2))
+    emit = n.new("ShaderNodeEmission", Color=colour, Strength=n.math("MULTIPLY", k, strength * 2.0))
+    add = n.new("ShaderNodeAddShader")
+    n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], add.inputs[0])
+    n.link(emit.outputs[0], add.inputs[1])
+    n.link(add.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def polar_curtain(name, pole, colatitude, height, strength, seed, count=360):
+    """An auroral oval: a ribbon standing on the sphere around a pole."""
+    rng = random.Random(seed)
+    verts, uvs, faces = [], [], []
+    for i in range(count + 1):
+        t = i / count
+        phi = 2 * math.pi * t
+        th = colatitude + 0.06 * math.sin(phi * 3 + seed) + 0.03 * math.sin(phi * 7 + seed * 2)
+        if pole < 0:
+            th = math.pi - th
+        normal = Vector((math.sin(th) * math.cos(phi), math.sin(th) * math.sin(phi), math.cos(th)))
+        for r, v in ((1.0, 0.0), (1.0 + height, 1.0)):
+            verts.append(tuple(normal * r))
+            uvs.append((t, v))
+    for i in range(count):
+        a = 2 * i
+        faces.append((a, a + 2, a + 3, a + 1))
+    mat = oval_material(name, strength, rng.uniform(0, 10))
+    obj = mesh_from_arrays(name, verts, faces, mat, smooth=True, uvs=uvs)
+    obj.visible_shadow = False
+    return obj
+
+
+def job_planet():
+    scene = fresh()
+    try:
+        scene.view_settings.look = "AgX - High Contrast"
+    except TypeError:
+        pass
+    w = bpy.data.worlds.new("space")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.0, 0.0, 0.0, 1)
+    scene.world = w
+    sun = bpy.data.lights.new("sun", "SUN")
+    sun.energy = 4.0
+    sun.color = (1.0, 0.94, 0.88)
+    sobj = c.link(bpy.data.objects.new("sun", sun))
+    sobj.rotation_euler = Vector((-0.9, 0.45, -0.25)).normalized().to_track_quat("-Z", "Y").to_euler()
+    root = c.link(bpy.data.objects.new("tilt", None))
+    root.rotation_euler = (math.radians(36), math.radians(-6), math.radians(10))
+    for radius, mat in ((1.0, planet_surface()), (1.04, air_material())):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=192, ring_count=96)
+        ball = bpy.context.object
+        ball.data.shade_smooth()
+        ball.data.materials.append(mat)
+        ball.parent = root
+        if mat.name == "air":
+            ball.visible_shadow = False
+    for k, (pole, colat, hgt, s) in enumerate(((1, 0.42, 0.32, 0.7), (1, 0.53, 0.22, 0.5), (1, 0.32, 0.16, 0.4),
+                                               (-1, 0.42, 0.3, 0.7), (-1, 0.34, 0.2, 0.45))):
+        polar_curtain(f"oval-{k}", pole, colat, hgt, s, 7 + k).parent = root
+    cam = bpy.data.cameras.new("camera")
+    cam.type = "ORTHO"
+    cam.ortho_scale = 2.5
+    obj = c.link(bpy.data.objects.new("camera", cam))
+    obj.location = (0, -10, 0)
+    obj.rotation_euler = (math.radians(90), 0, 0)
+    scene.camera = obj
+    scene.render.resolution_x = scene.render.resolution_y = 1024
+    c.bloom()
+    render_to(os.path.join(RAW, "magneta-planet.png"), 160)
+
+
+GAME_JOBS = {"icons": job_icons, "rocks": job_rocks, "planet": job_planet}
+
+
+def main():
+    if SHOT in GAME_JOBS:
+        GAME_JOBS[SHOT]()
+        print("RENDERED", SHOT)
+        return
+    {"dunes": shot_dunes, "lake": shot_lake, "monolith": shot_monolith, "plateau": shot_plateau}[SHOT]()
+    c.bloom()
+    os.makedirs(BUILD, exist_ok=True)
+    path = os.path.join(BUILD, SHOT + ".png")
+    bpy.context.scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    print("WROTE", path)
+
+
+main()

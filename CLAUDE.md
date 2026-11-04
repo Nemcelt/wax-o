@@ -1,5 +1,7 @@
 # Wax-O
 
+**Since 2026-11-04 this mod holds two twin starting planets: Wax-O (candles, no electricity of its own) and Magneta (magnetic, no fuel, organics or wax). Each player starts on one; they depend on each other through the Duo Relay (shared chest + power). Design: `docs/MAGNETA.md`.**
+
 A candle-making starting planet, made for a professional candle maker. See README.md, the spec ((private link)) and tools/CONTRACT.md (module ownership and shared names).
 
 ## Wax-O is an add-on of Duo Stars

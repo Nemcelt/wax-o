@@ -1,5 +1,7 @@
--- Start on Wax-O: the players land on Wax-O instead of Nauvis.
--- Freeplay's crash site and intro (both on Nauvis) are turned off.
+-- The start: Wax-O's surface is ready at once; who lands where (Wax-O or its
+-- twin Magneta), the starter kits per planet and the respawns are handled by
+-- the twin module (scripts/twin.lua). Freeplay's crash site and intro (both
+-- on Nauvis) are turned off.
 -- Modules (scripts/<module>.lua, see tools/CONTRACT.md) add their own
 -- handlers; several modules can listen to the same event.
 
@@ -22,59 +24,21 @@ local function setup_force(force, surface)
   force.chart(surface, {{-160, -160}, {160, 160}})
 end
 
-local function move_to_wax_o(player)
-  local surface = wax_o_surface()
-  if player.surface == surface then return end
-  player.teleport(landing_position(surface), surface)
-end
-
--- A small starter kit for Wax-O, added to what freeplay gives each new player.
--- The melter, the pouring line and the wicks are not in it: they are
--- discovered by doing (prototypes/progression.lua).
-local STARTER_KIT = {
-  ["wax-o-ceresin-belt"] = 10,
-  ["burner-mining-drill"] = 1,
-  ["stone-furnace"] = 1,
-  ["burner-inserter"] = 4,
-  ["wax-o-sealed-crate"] = 2,
-}
-
-local function add_starter_kit()
-  if not (remote.interfaces["freeplay"] and remote.interfaces["freeplay"]["get_created_items"]) then return end
-  local items = remote.call("freeplay", "get_created_items")
-  for name, count in pairs(STARTER_KIT) do
-    if prototypes.item[name] then items[name] = (items[name] or 0) + count end
-  end
-  remote.call("freeplay", "set_created_items", items)
-end
-
 local core = {
   on_init = function()
     if remote.interfaces["freeplay"] then
       remote.call("freeplay", "set_disable_crashsite", true)
       remote.call("freeplay", "set_skip_intro", true)
     end
-    add_starter_kit()
     local surface = wax_o_surface()
     setup_force(game.forces.player, surface)
     storage.started = true
   end,
-  events = {
-    [defines.events.on_player_created] = function(event)
-      local player = game.get_player(event.player_index)
-      if player then move_to_wax_o(player) end
-    end,
-    -- until the shuttle to Nauvis has left, a player who respawns lands on Wax-O again
-    [defines.events.on_player_respawned] = function(event)
-      local player = game.get_player(event.player_index)
-      if player and player.surface.name == "nauvis" and not storage.left_wax_o then move_to_wax_o(player) end
-    end,
-  },
 }
 
 -- Gather the core and the modules present.
 local modules = {core}
-for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure"}) do
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "twin", "exchange"}) do
   local ok, module = pcall(require, "scripts." .. name)
   if ok and type(module) == "table" then
     table.insert(modules, module)

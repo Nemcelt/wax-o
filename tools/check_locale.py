@@ -75,7 +75,7 @@ def missing_keys(dump, keys):
         if kind in SKIP_TYPES:
             continue
         for name, proto in protos.items():
-            if not name.startswith("wax-o") or proto.get("hidden") or "localised_name" in proto:
+            if not name.startswith(("wax-o", "magneta")) or proto.get("hidden") or "localised_name" in proto:
                 continue
             if kind == "recipe" and recipe_named_by_product(proto):
                 continue

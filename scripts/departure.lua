@@ -2,7 +2,9 @@
 --  * the wax shuttle: opening the shuttle silo shows a launch button; after a
 --    countdown, every player standing by the silo flies to Nauvis with the
 --    silo's cargo, which lands in a capsule near Nauvis' spawn. The silo is
---    used up. storage.left_wax_o tells the core the players have left.
+--    used up. Each rider is marked as gone in storage.twin (no more respawns
+--    on their planet, scripts/twin.lua); storage.left_wax_o is kept for
+--    compatibility.
 --  * hornet raids: now and then a group of hornets leaves the nearest nest
 --    to attack a beehive (bees module), as Asian hornets hunt at the hive.
 --  * night moths: at night, moths gather around working Wax-O machines and
@@ -102,6 +104,12 @@ local function launch(silo)
     if player.vehicle then player.driving = false end
     local spot = target.find_non_colliding_position("character", landing, 20, 0.5) or landing
     player.teleport(spot, target)
+    -- this rider has left their planet: no more respawns there (scripts/twin.lua)
+    local twin = storage.twin
+    if twin and twin.players then
+      twin.players[player.index] = twin.players[player.index] or {kits = {}}
+      twin.players[player.index].left = true
+    end
   end
   force.chart(target, {{landing.x - 96, landing.y - 96}, {landing.x + 96, landing.y + 96}})
   if game.planets.nauvis and not force.is_space_location_unlocked("nauvis") then force.unlock_space_location("nauvis") end
@@ -342,8 +350,18 @@ M.on_nth_tick = {
 M.remote = {
   -- true once a shuttle has left Wax-O
   left_wax_o = function() return storage.left_wax_o == true end,
-  -- the players' home surface: "wax-o" until the shuttle leaves, then "nauvis"
-  home_surface = function() return storage.left_wax_o and "nauvis" or "wax-o" end,
+  -- the players' home surface: their planet ("wax-o" or "magneta", see
+  -- scripts/twin.lua) until they leave by shuttle, then "nauvis". Without a
+  -- player index: "wax-o" until a shuttle has left.
+  home_surface = function(player_index)
+    local twin = storage.twin
+    local rec = player_index and twin and twin.players and twin.players[player_index]
+    if rec then
+      if rec.left then return "nauvis" end
+      if rec.home then return rec.home end
+    end
+    return storage.left_wax_o and "nauvis" or "wax-o"
+  end,
   -- tests: launch a shuttle silo now (by unit number)
   launch_shuttle = function(unit_number)
     local surface = wax_o()

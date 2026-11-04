@@ -21,9 +21,10 @@ local OUTPUT = defines.inventory.crafter_output or defines.inventory.assembling_
 
 -- A module's checks run only when the module is loaded (one of its prototypes exists).
 local MARKERS = {bees = "wax-o-beehive", coast = "wax-o-coconut-palm", workshop = "wax-o-cotton-plant",
-                 logistics = "wax-o-ceresin-belt-splitter", departure = "wax-o-shuttle-silo"}
+                 logistics = "wax-o-ceresin-belt-splitter", departure = "wax-o-shuttle-silo",
+                 magneta = "magneta-field-coil", twin = "wax-o-twin-relay-wax-o", exchange = "wax-o-induction-melter"}
 local modules = {}
-for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure"}) do
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "twin", "exchange"}) do
   local ok, module = pcall(require, name)
   if ok and type(module) == "table" then modules[name] = module end
 end
@@ -151,11 +152,10 @@ script.on_init(function()
     check(force.technologies[tech] ~= nil, "technology " .. tech)
   end
 
-  -- the starter kit
+  -- planet kits are given on landing (scripts/twin.lua), no longer through freeplay
   if remote.interfaces["freeplay"] then
     local kit = remote.call("freeplay", "get_created_items")
-    check((kit["wax-o-ceresin-belt"] or 0) >= 10 and not kit["wax-o-melter"], "starter kit: wax belts, no melter (discovered by doing)",
-          serpent.line({kit["wax-o-ceresin-belt"], kit["wax-o-melter"]}))
+    check(not kit["wax-o-ceresin-belt"] and not kit["wax-o-melter"], "freeplay kit: no Wax-O items (planet kits come on landing)")
   end
   -- Wax-O as a Duo Stars add-on (prototypes/world.lua, ..\duo-stars\docs\ADDONS.md)
   check(script.active_mods["duo-stars"] ~= nil, "Duo Stars is loaded")

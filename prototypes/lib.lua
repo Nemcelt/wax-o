@@ -2,7 +2,8 @@
 -- Sprite sizes and shifts: prototypes/sprites.lua (core) and one generated
 -- file per module, prototypes/sprites_<module>.lua, when present.
 local sprites = {}
-for _, file in pairs({"sprites", "sprites_bees", "sprites_coast", "sprites_workshop", "sprites_logistics", "sprites_departure"}) do
+for _, file in pairs({"sprites", "sprites_bees", "sprites_coast", "sprites_workshop", "sprites_logistics", "sprites_departure",
+                          "sprites_magneta_world", "sprites_magneta_buildings", "sprites_twin"}) do
   local ok, part = pcall(require, "prototypes." .. file)
   if ok and type(part) == "table" then
     for key, value in pairs(part) do sprites[key] = value end

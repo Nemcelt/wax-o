@@ -50,3 +50,46 @@ DuoStars.register_world{
   forbidden = {entity_types = {"transport-belt", "underground-belt", "splitter", "loader", "loader-1x1",
                                "lane-splitter", "linked-belt"}},
 }
+
+-- Magneta, Wax-O's twin (docs/MAGNETA.md): the other starting planet. Like
+-- Wax-O, it opens again after Lumen (act III), and its field mastery research
+-- is the second gate of the inner planets.
+if data.raw.planet["magneta"] then
+  local compass = "magneta-compass-pack"
+  local gate_packs = {{auto, 1}, {logistic, 1}, {chemical, 1}, {space, 1}}
+  if (data.raw.tool and data.raw.tool[compass]) or data.raw.item[compass] then table.insert(gate_packs, {compass, 1}) end
+  local gate_prerequisites = {"planet-discovery-magneta"}
+  if data.raw.technology["magneta-rare-earths"] then table.insert(gate_prerequisites, "magneta-rare-earths") end
+
+  data:extend({
+    {
+      type = "technology",
+      name = "planet-discovery-magneta",
+      icons = {{icon = lib.G .. "technology/planet-discovery-magneta.png", icon_size = 256}},
+      essential = true,
+      effects = {{type = "unlock-space-location", space_location = "magneta", use_icon_overlay_constant = true}},
+      prerequisites = {"space-platform-thruster"},
+      unit = {count = 300, time = 30, ingredients = {{auto, 1}, {logistic, 1}, {chemical, 1}, {space, 1}}},
+      order = "z[magneta]-y[discovery]",
+    },
+    {
+      type = "technology",
+      name = "magneta-field-mastery",
+      icon = lib.G .. "technology/magneta-field-mastery.png",
+      icon_size = 256,
+      essential = true,
+      effects = {{type = "nothing", effect_description = {"wax-o-world.field-mastery-effect"}}},
+      prerequisites = gate_prerequisites,
+      unit = {count = 500, time = 30, ingredients = gate_packs},
+      order = "z[magneta]-z[field-mastery]",
+    },
+  })
+
+  DuoStars.register_world{
+    name = "magneta",
+    start = true,
+    visits = {
+      {after = "lumen", discovery = "planet-discovery-magneta", gate = "magneta-field-mastery", opens = "inner-planets"},
+    },
+  }
+end

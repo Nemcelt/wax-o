@@ -2,7 +2,9 @@
 
 Wax-O is built as a core (milestones 1-2) plus self-contained modules developed in parallel. This file fixes the shared names so modules can use each other's products without editing each other's files.
 
-## Files a module owns (module = bees | coast | workshop | logistics | departure)
+## Files a module owns (module = bees | coast | workshop | logistics | departure | magneta | twin | exchange)
+
+Magneta (the twin starting planet) and the modules `magneta`, `twin` and `exchange`: see `docs/MAGNETA.md`, whose "Noms partagés" section is their contract. Magneta names start with `magneta-`, the link between the planets with `wax-o-twin-`.
 
 | File | Role |
 | --- | --- |

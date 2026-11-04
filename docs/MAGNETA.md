@@ -1,0 +1,149 @@
+# Magneta et Wax-O : deux planètes jumelles
+
+Décidé le 4 novembre 2026. Page de présentation : (private link). Ce document fait référence pour Magneta et pour la refonte de Wax-O qui la rend dépendante de Magneta. Il complète `tools/CONTRACT.md` (noms partagés) et `..\duo-stars\docs\ADDONS.md`.
+
+## Le principe
+
+- Un seul mod (le dépôt `wax-o`, nom interne `wax-o` pour l'instant), **deux planètes de départ** : Wax-O (la cirière) et Magneta (le développeur).
+- Au début de la partie, le premier joueur choisit sa planète ; le dernier à choisir part forcément sur l'autre. Seul, on joue les deux en basculant (bouton « Basculer »).
+- **Un seul arbre de recherche** (même force).
+- **Les deux planètes ne peuvent pas vivre l'une sans l'autre** : Wax-O, c'est le feu et la flamme, elle ne produit **aucune électricité** ; Magneta, c'est le courant, elle n'a **ni combustible, ni matière organique, ni cire**. Chacune fabrique la moitié de ce dont l'autre a besoin. Pas tout : chaque planète garde une vraie économie à elle.
+- **Personne n'est bloqué net** : pendant l'acte I, chaque objet importé a un **substitut local** 3 à 5 fois plus cher ou plus lent (mica au lieu du papier paraffiné, fours à combustible au lieu des machines électriques). Les seuls verrous durs sont les **jalons du duo** (voir plus bas) et le départ.
+- Voyage : acte I séparés (chacun sur sa planète, reliés par le Relais) → acte II retrouvailles sur Nauvis (Duo Stars classique jusqu'à Lumen) → acte III retour, chacun chez soi ou chez l'autre (facultatif).
+
+## Le Relais du duo (un sur chaque planète)
+
+- Bâtiment **5×5**, posé par le script près du point d'atterrissage de chaque planète au début de la partie. **Ni démontable, ni déplaçable, ni destructible, ni copiable dans un plan.**
+- Un seul inventaire partagé entre les deux Relais (type `linked-container`, même `link_id`) : ce que l'un met, l'autre le prend. Filtres et barre par case (`inventory_type = "with_filters_and_bar"`), donc on réserve des cases ; le sens se règle avec les **filtres des bras** de chaque côté. Les bras peuvent le remplir et le vider : on automatise.
+- Le Relais transporte aussi **le courant** : celui de Magneta consomme l'électricité de son réseau, celui de Wax-O la rend à son réseau, avec 20 % de pertes. Puissance limitée, augmentée par les recherches « Lien du Relais ».
+- Deux habillages : le Relais de Wax-O est un grand coffre de cire scellé, chandeliers aux coins, lueur chaude ; celui de Magneta est un anneau de bobines de cuivre autour d'un cœur noir, arcs violets.
+- Les fluides ne passent pas : on les met en boîte ou en cartouche (objets).
+
+## Magneta
+
+### L'ambiance
+Une planète au champ magnétique démesuré. **Aurore boréale permanente** (vert et violet), dunes de **sable noir de magnétite**, plateaux de **roche hématite** rouge sombre, orgues de **basalte**, et des **lacs de ferrofluide** : des miroirs noirs hérissés de pointes qui se dressent au passage des machines. Des **pierres d'aimant** géantes (monolithes) parsèment la carte. Pas d'eau, pas de charbon, pas de pétrole, pas de bois.
+
+### Ressources
+| Ressource | Nom interne | Usage |
+| --- | --- | --- |
+| Magnétite | `magneta-magnetite` | Minerai noir : fer et poudre de ferrite |
+| Sable de monazite | `magneta-monazite` | Terres rares (néodyme), sur les rives |
+| Mica | `magneta-mica` | Isolant de secours (substitut lent) |
+| Cuivre | `copper-ore` | Bobinages |
+| Ferrofluide | `magneta-ferrofluid` (fluide) | Pompé dans les lacs (`magneta-ferrofluid-lake`) |
+| Pierre d'aimant | `magneta-lodestone` (rocher) | Se mine : magnétite + mica ; premier déclencheur |
+| (avec Duo Stars) | étain, plomb, quartz | Comme sur Wax-O |
+
+### L'énergie
+La **bobine de champ** (`magneta-field-coil`, 3×3) produit de l'électricité à partir du champ de la planète, sans combustible. Sa production suit les **orages magnétiques** : quand l'aurore s'intensifie (cycle de la planète), elle produit plus. C'est le surplus de Magneta qui alimente Wax-O.
+
+### Chaîne principale (réaliste)
+1. Magnétite → **four à induction** (`magneta-induction-furnace`, électrique, pas de combustible) → plaque de fer (+ poudre de ferrite).
+2. Sable noir → **séparateur magnétique à tambour** (`magneta-magnetic-separator`) → magnétite, monazite.
+3. Cuivre → fil → **bobineuse** (`magneta-coil-winder`) : fil isolé (`magneta-insulated-wire`), bobines (`magneta-coil`).
+4. Poudre de ferrite → **aimanteur** (`magneta-magnetizer`) → aimant de ferrite (`magneta-ferrite-magnet`) ; plus tard monazite → oxyde de terres rares → aimant au néodyme (`magneta-neodymium-magnet`).
+5. Ferrofluide → **bassin de ferrofluide** (`magneta-ferrofluid-basin`, ses pointes se dressent quand il travaille) : joints, amortisseurs, refroidissement.
+6. Pièces : électroaimant (`magneta-electromagnet`), moteur électrique (`magneta-electric-motor`), condensateur (`magneta-capacitor`), thermostat (`magneta-thermostat`), boussole (`magneta-compass`).
+7. Science : **pack boussole** (`magneta-compass-pack`), une aiguille aimantée sur pivot. Les recherches de Magneta utilisent rouge + pack boussole, comme celles de Wax-O utilisent rouge + pack bougie.
+
+### Ennemis (jalon suivant)
+Des **rampants de limaille** : de la limaille de fer animée qui s'assemble le long des lignes de champ et attaque les machines alimentées pendant les orages. Comme les papillons de nuit de Wax-O attirés par la lumière.
+
+## Ce que chaque planète donne à l'autre (avec la vraie raison)
+
+| De Wax-O vers Magneta | Pourquoi c'est vrai | Substitut sur Magneta |
+| --- | --- | --- |
+| Fil de coton (`wax-o-cotton-thread`) | Le fil guipé coton isolait les bobinages anciens | Ruban de mica (lent, cher) |
+| Papier paraffiné (`wax-o-paraffin-paper`) | Les condensateurs au papier paraffiné | Mica |
+| Cartouche de cire (`wax-o-wax-cartridge`) | La paraffine refroidit l'électronique en fondant (matériau à changement de phase) | Ferrofluide, plus cher |
+| Graisse de cire (`wax-o-wax-grease`) | Graisse des roulements | Aucun au-delà du jalon 2 |
+| Carburant de navette (`wax-o-shuttle-fuel`) | La paraffine sert de carburant de fusée hybride | Aucun (rendez-vous) |
+
+| De Magneta vers Wax-O | Pourquoi c'est vrai | Substitut sur Wax-O |
+| --- | --- | --- |
+| **Électricité** (par le Relais) | Wax-O n'a aucune centrale | Les machines à combustible (plus lentes) |
+| Moteur électrique (`magneta-electric-motor`) | Extracteur centrifuge de la miellerie, pompes, agitateurs | Manivelle, très lente |
+| Aimant de ferrite (`magneta-ferrite-magnet`) | Agitateurs magnétiques, séparateurs | — |
+| Thermostat (`magneta-thermostat`) | Coulée à température précise (60-85 °C) | Coulée à l'œil, plus de rebuts |
+| Bobine (`magneta-coil`) | Fondoir à induction | Fondoir à combustible |
+| Boussole (`magneta-compass`) | Guidage de la navette (`wax-o-shuttle-guidance`) | Aucun (rendez-vous) |
+
+## Synchroniser sans bloquer
+
+- **La recherche est commune et ne fait qu'une chose à la fois.** L'acte I s'appuie donc surtout sur des **recherches à déclencheur** (faire quelque chose débloque la suite), qui avancent en parallèle sur les deux planètes, et sur peu de recherches de labo.
+- **Jalons du duo** : quelques recherches demandent rouge + pack bougie + pack boussole. Il faut s'envoyer des packs par le Relais pour les faire. Elles ouvrent la seconde moitié de chaque planète.
+  1. **Premier contact** : le Relais transporte le courant (puissance de base).
+  2. **Échange régulier** : les machines électriques de Wax-O, les recettes « nobles » de Magneta (avec les objets de Wax-O).
+  3. **Grand départ** : les navettes. Chaque navette demande une pièce de l'autre planète ; on part ensemble.
+- Celui qui est en avance n'attend pas les bras croisés : chaque planète a du contenu qui ne dépend pas de l'autre (déco, optimisation, réserves pour l'autre).
+
+## Noms partagés (contrat)
+
+Préfixe `magneta-` pour Magneta, `wax-o-` pour Wax-O, `wax-o-twin-` pour le lien entre les deux.
+
+Modules (même système que `tools/CONTRACT.md`) : `magneta` (planète et chaîne), `twin` (départ, Relais, courant, bascule), `exchange` (dépendances croisées, chargé après `departure`).
+
+- Planète `magneta` ; tuiles `magneta-black-sand`, `magneta-hematite-rock`, `magneta-basalt`, `magneta-ferrofluid-lake`, `magneta-ferrofluid-deep` ; rocher `magneta-lodestone`.
+- Bâtiments Magneta : `magneta-field-coil`, `magneta-induction-furnace`, `magneta-magnetic-separator` (4×4), `magneta-coil-winder`, `magneta-magnetizer`, `magneta-ferrofluid-basin` (tous 3×3 sauf indiqué).
+- Relais : `wax-o-twin-relay` (5×5), le seul `linked-container`, posé sur les deux planètes (Factorio ne partage un inventaire qu'entre entités du même nom) ; `wax-o-twin-relay-wax-o` et `wax-o-twin-relay-magneta` sont ses deux habillages, dessinés par-dessus. Tout ce qui remplit ou lit le Relais vise `wax-o-twin-relay`.
+- Objets Magneta : `magneta-magnetite`, `magneta-monazite`, `magneta-mica`, `magneta-ferrite-powder`, `magneta-mica-tape`, `magneta-insulated-wire`, `magneta-coil`, `magneta-ferrite-magnet`, `magneta-rare-earth-oxide`, `magneta-neodymium-magnet`, `magneta-electromagnet`, `magneta-electric-motor`, `magneta-capacitor`, `magneta-thermostat`, `magneta-compass`, `magneta-compass-pack` ; fluide `magneta-ferrofluid`.
+- Objets d'export de Wax-O (créés par `exchange`) : `wax-o-paraffin-paper`, `wax-o-wax-cartridge`, `wax-o-wax-grease`.
+- Recherches : `magneta-compass-science` ; jalons `wax-o-twin-first-contact`, `wax-o-twin-exchange`, `wax-o-twin-noble-recipes`, `wax-o-twin-departure` ; « Lien du Relais » `wax-o-twin-relay-link-1..3`.
+- Graphismes : `graphics/entity/<entité>/`, `graphics/icons/<nom>.png`, `graphics/technology/<recherche>.png`, `graphics/terrain/magneta/`, `graphics/planets/magneta.png` et `starmap-magneta.png`.
+
+## Matrice des échanges
+
+Module `exchange` (`prototypes/exchange.lua`, `prototypes/exchange_updates.lua`, `locale/*/exchange.cfg`, `tools/selftest/exchange.lua`). Tout ce qui touche Magneta est vérifié avant usage : une recette dont un objet, une catégorie ou une machine manque est simplement omise.
+
+### Wax-O sans électricité
+- La **chaudière à biomasse** et le **générateur au biodiesel** disparaissent (recettes, objets et bâtiments cachés, retirés de « Charbon de coque » et « Biocarburants »). Le biodiesel reste : il fait le carburant de navette.
+- Aucun bâtiment de type `generator`, `burner-generator`, `solar-panel` ou `fusion-generator` ne se pose sur Wax-O (condition `duo-stars-world-wax-o` ≤ 0, ajoutée à l'étape data-updates, sauf les noms `wax-o-twin-*` du Relais). Les accumulateurs restent permis.
+- Avant le Premier contact, Wax-O vit du feu : fondoir et ligne de coulée à combustible. **« Champs » (`wax-o-fields`) demande le Premier contact** : la première machine électrique de Wax-O arrive avec le courant du Relais.
+- L'astuce « courant » est réécrite : le courant vient de Magneta.
+
+### Ce que Wax-O exporte (coulé sur la ligne de coulée, ozokérite fondue 60-85 °C)
+| Objet | Recette | Débloqué par |
+| --- | --- | --- |
+| Papier paraffiné `wax-o-paraffin-paper` | 4 paille + 10 ozokérite fondue → 4 | Premier contact |
+| Cartouche de cire `wax-o-wax-cartridge` | 1 boîte (étain, sinon fer) + 20 ozokérite fondue → 1 | Échange régulier |
+| Graisse de cire `wax-o-wax-grease` | 1 boîte + 10 ozokérite fondue + 20 huile de colza → 2 | Échange régulier |
+
+L'ozokérite est une paraffine naturelle (raffinée, c'est la cérésine, qui isolait les câbles avant la paraffine de pétrole).
+
+### Recettes nobles de Magneta
+Quand la recette de Magneta existe, la recette noble en est une copie modifiée ; sinon, une recette autonome.
+| Recette | Ce qui change | Débloqué par |
+| --- | --- | --- |
+| `magneta-insulated-wire-cotton` | Le ruban de mica remplacé par du fil de coton (moitié moins), deux fois plus rapide | Premier contact |
+| `magneta-capacitor-paraffin-paper` | Le mica remplacé par du papier paraffiné, deux fois plus de condensateurs | Premier contact |
+| `magneta-ferrite-magnet-wax-cooled` | + 1 cartouche (rendue à 80 %), 2,5 fois plus rapide | Échange régulier |
+| `magneta-iron-plate-wax-cooled` | Copie de la fonte de magnétite au four à induction, + 1 cartouche (rendue à 80 %), deux fois plus rapide ; omise si le four est un `furnace` (un seul ingrédient) | Échange régulier |
+| `magneta-electric-motor-greased` | + 1 graisse, deux fois plus de moteurs | Échange régulier |
+| `magneta-thermostat-wax-pellet` | 4 cuivre + 2 fer + 1 cartouche → 4 thermostats (thermostat à pastille de cire) | Échange régulier |
+| `magneta-ferrofluid-oleic` | 5 poudre de ferrite + 1 graisse → 50 ferrofluide (l'acide oléique du colza) | Échange régulier |
+
+### Ce que Wax-O prend à Magneta
+| Pièce | Où | Repli local |
+| --- | --- | --- |
+| Moteur électrique ×2 | Miellerie (extracteur centrifuge) | `wax-o-honey-house-local` |
+| Moteur électrique ×1 | Pompe (`wax-o-pump-motor`, au lieu du moteur à explosion) | La pompe normale |
+| Aimant de ferrite ×2 | Décortiqueuse (aimant qui attrape le fer dans les graines) | `wax-o-huller-local` |
+| Aimant de ferrite ×2 | Bouilloire de mélange (agitateur magnétique) | `wax-o-blending-kettle-local` |
+| Bobine ×4 + condensateur ×2 | **Fondoir à induction** `wax-o-induction-melter` (électrique, vitesse 2, sans fumée) | Le fondoir à combustible |
+| Thermostat ×2 | **Ligne de coulée au thermostat** `wax-o-precision-pouring-line` (électrique, vitesse 1,5) : les bougies fines (parfumées, crépitante) en `-precise` sans second choix | La ligne de coulée à combustible (10 % de second choix) |
+| Boussole ×1 | Système de guidage de la navette | Aucun (rendez-vous) |
+
+Repli local : mêmes ingrédients que la recette d'origine ×4, temps ×2, débloqué par la même recherche. Les deux machines électriques remplacent les anciennes par amélioration (`next_upgrade`).
+
+### Jalons du duo (rouge + pack bougie + pack boussole)
+| Recherche | Coût | Prérequis | Débloque |
+| --- | --- | --- | --- |
+| `wax-o-twin-first-contact` | 20 × 15 s | Pack bougie, pack boussole | Le courant du Relais (lu par le script `twin`), papier paraffiné, fil guipé coton, condensateur au papier |
+| `wax-o-twin-exchange` | 50 × 20 s | Premier contact, raffinage des huiles | Cartouche, graisse, fondoir à induction, ligne au thermostat, recettes nobles |
+| `wax-o-twin-departure` | 100 × 30 s | Échange régulier, `wax-o-shuttle` | Guidage et navette (retirés de `wax-o-shuttle`, qui garde coque et carburant), et les recettes de Magneta |
+
+### Le grand départ
+- La navette se pose sur Wax-O **ou** Magneta : propriété cachée `wax-o-twin-launch-site` (1 sur les deux planètes) au lieu de la pression de Wax-O.
+- Wax-O : le guidage demande une boussole de Magneta.
+- Magneta : `wax-o-shuttle-hull-magneta` (acier, mica, cuivre), `wax-o-shuttle-guidance-magneta` (circuits, fil isolé, boussole, 2 graisses de Wax-O, 2 packs boussole), `wax-o-shuttle-silo-magneta` (10 coques, **10 carburants de Wax-O**, 4 guidages, 40 acier, 10 électroaimants). Chaque navette demande donc une pièce de l'autre planète.
