@@ -3,6 +3,8 @@
 --   * Wax-O is the starting planet; it opens again to platforms once Lumen is
 --     surveyed (act III), and its lost-wax casting research is required to
 --     discover the inner planets and their satellites.
+--   * Its key: titanium castings go into Duo's tier-5 frame (Magneta's
+--     precision inductors into the tier-5 board).
 --   * The Logicire is made and placed on Wax-O only; no other belt, underground,
 --     splitter or loader can be made there.
 local lib = require("prototypes.lib")
@@ -40,12 +42,22 @@ data:extend({
 
 local logicire = {"wax-o-ceresin-belt", "wax-o-ceresin-belt-underground", "wax-o-ceresin-belt-splitter"}
 
+-- Keys (act III, docs/MAGNETA.md): every tier-5 building of Duo Stars is a
+-- frame and a control board; the frame needs Waxo's titanium casting, the board
+-- Magneta's precision inductor. Duo Stars stops on an unknown item, so a key is
+-- declared only once its item and Duo's recipe exist.
+local function keys(item, into, amount)
+  if not (data.raw.item[item] and data.raw.recipe[into]) then return nil end
+  return {{item = item, into = into, amount = amount}}
+end
+
 DuoStars.register_world{
   name = "wax-o",
   start = true,
   visits = {
     {after = "lumen", discovery = "planet-discovery-wax-o", gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
   },
+  keys = keys("wax-o-titanium-casting", "duo-stars-frame-5", 2),
   local_only = {recipes = logicire, entities = logicire},
   forbidden = {entity_types = {"transport-belt", "underground-belt", "splitter", "loader", "loader-1x1",
                                "lane-splitter", "linked-belt"}},
@@ -91,5 +103,6 @@ if data.raw.planet["magneta"] then
     visits = {
       {after = "lumen", discovery = "planet-discovery-magneta", gate = "magneta-field-mastery", opens = "inner-planets"},
     },
+    keys = keys("magneta-precision-inductor", "duo-stars-board-5", 2),
   }
 end

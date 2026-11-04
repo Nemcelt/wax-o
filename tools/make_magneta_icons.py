@@ -29,7 +29,7 @@ ICONS = ["magneta-ferrite-powder", "magneta-mica-tape", "magneta-insulated-wire"
 TECHS = [  # magneta-first-spark: rendered by tools/make_magneta_world.py
          "magneta-induction", "magneta-winding", "magneta-magnetism",
          "magneta-compass-science", "magneta-separation", "magneta-ferrofluid", "magneta-motors",
-         "magneta-rare-earths", "planet-discovery-magneta", "magneta-field-mastery", "wax-o-twin-first-contact",
+         "magneta-rare-earths", "planet-discovery-magneta", "wax-o-twin-first-contact",
          "wax-o-twin-exchange", "wax-o-twin-departure", "wax-o-twin-relay-link", "wax-o-twin-choice"]
 
 

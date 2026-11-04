@@ -41,8 +41,12 @@ function M.on_init(check, surface)
           "exchange: no steam engine on Wax-O")
   end
 
-  check(has_condition(prototypes.entity["wax-o-shuttle-silo"], "wax-o-twin-launch-site"),
-        "exchange: the shuttle stands on either planet")
+  check(has_condition(prototypes.entity["wax-o-shuttle-silo"], "duo-stars-world-wax-o"),
+        "exchange: Waxo's shuttle silo stands on Waxo only")
+  if prototypes.entity["magneta-shuttle-silo"] then
+    check(has_condition(prototypes.entity["magneta-shuttle-silo"], "duo-stars-world-magneta"),
+          "exchange: Magneta has its own shuttle silo")
+  end
   if prototypes.item["magneta-compass"] then
     check(needs("wax-o-shuttle-guidance", "magneta-compass"), "exchange: Wax-O's guidance needs Magneta's compass")
   end

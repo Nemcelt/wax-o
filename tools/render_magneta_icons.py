@@ -1096,7 +1096,7 @@ TECHS = {
     "magneta-motors": tech_motors,
     "magneta-rare-earths": tech_rare_earths,
     "planet-discovery-magneta": tech_planet,
-    "magneta-field-mastery": tech_field_mastery,
+    # "magneta-field-mastery": now rendered by tools/make_magneta_field.py
     "wax-o-twin-first-contact": tech_first_contact,
     "wax-o-twin-exchange": tech_exchange,
     "wax-o-twin-departure": tech_departure,

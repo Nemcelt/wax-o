@@ -3,8 +3,10 @@
 --    countdown, every player standing by the silo flies to Nauvis with the
 --    silo's cargo, which lands in a capsule near Nauvis' spawn. The silo is
 --    used up. Each rider is marked as gone in storage.twin (no more respawns
---    on their planet, scripts/twin.lua); storage.left_wax_o is kept for
---    compatibility.
+--    on their planet, scripts/twin.lua); storage.left_wax_o (a shuttle left
+--    Wax-O) is kept for compatibility, storage.left_magneta is its twin.
+--    Each planet has its own silo: wax-o-shuttle-silo on Wax-O,
+--    magneta-shuttle-silo on Magneta (prototypes/exchange.lua).
 --  * hornet raids: now and then a group of hornets leaves the nearest nest
 --    to attack a beehive (bees module), as Asian hornets hunt at the hive.
 --  * night moths: at night, moths gather around working Wax-O machines and
@@ -20,6 +22,13 @@ local MOTH_CAP = 40
 local MOTH_NIGHT = 0.55        -- surface darkness above which moths come out
 local MOTH_DAWN = 0.3
 local RAID_EVERY = {3 * 3600, 6 * 3600}
+
+-- the shuttle silos, by entity name: the planet each one leaves
+local SILOS = {["wax-o-shuttle-silo"] = "wax-o", ["magneta-shuttle-silo"] = "magneta"}
+
+local function is_silo(entity)
+  return entity and entity.valid and SILOS[entity.name] ~= nil
+end
 
 local function state()
   storage.departure = storage.departure or {launches = {}, moths = {}, next_raid = nil}
@@ -113,8 +122,14 @@ local function launch(silo)
   end
   force.chart(target, {{landing.x - 96, landing.y - 96}, {landing.x + 96, landing.y + 96}})
   if game.planets.nauvis and not force.is_space_location_unlocked("nauvis") then force.unlock_space_location("nauvis") end
-  storage.left_wax_o = true
-  force.print({"wax-o-departure.launched", #riders, #cargo, string.format("[gps=%d,%d,%s]", landing.x, landing.y, target.name)})
+  local gps = string.format("[gps=%d,%d,%s]", landing.x, landing.y, target.name)
+  if from.name == "magneta" then
+    storage.left_magneta = true
+    force.print({"wax-o-exchange.launched-magneta", #riders, #cargo, gps})
+  else
+    storage.left_wax_o = true
+    force.print({"wax-o-departure.launched", #riders, #cargo, gps})
+  end
   return true
 end
 
@@ -128,7 +143,7 @@ local function open_gui(player, silo)
   local frame = player.gui.relative.add{
     type = "frame", name = "wax-o-shuttle", direction = "vertical", caption = {"wax-o-departure.title"},
     anchor = {gui = defines.relative_gui_type.container_gui, position = defines.relative_gui_position.right,
-              name = "wax-o-shuttle-silo"},
+              name = silo.name},
   }
   frame.style.maximal_width = 320
   local text = frame.add{type = "label", caption = {"wax-o-departure.explain", BOARDING_RADIUS}}
@@ -318,12 +333,12 @@ M.events = {
   end,
   [defines.events.on_gui_opened] = function(event)
     local entity = event.entity
-    if entity and entity.valid and entity.name == "wax-o-shuttle-silo" then
+    if is_silo(entity) then
       open_gui(game.get_player(event.player_index), entity)
     end
   end,
   [defines.events.on_gui_closed] = function(event)
-    if event.entity and event.entity.valid and event.entity.name == "wax-o-shuttle-silo" then
+    if is_silo(event.entity) then
       close_gui(game.get_player(event.player_index))
     end
   end,
@@ -333,7 +348,7 @@ M.events = {
     local player = game.get_player(event.player_index)
     local id = element.tags and element.tags.silo
     local silo = player.opened
-    if not (silo and silo.valid and silo.object_name == "LuaEntity" and silo.unit_number == id) then return end
+    if not (silo and silo.object_name == "LuaEntity" and is_silo(silo) and silo.unit_number == id) then return end
     start_countdown(silo, player)
     open_gui(player, silo)
   end,
@@ -350,6 +365,8 @@ M.on_nth_tick = {
 M.remote = {
   -- true once a shuttle has left Wax-O
   left_wax_o = function() return storage.left_wax_o == true end,
+  -- true once a shuttle has left Magneta
+  left_magneta = function() return storage.left_magneta == true end,
   -- the players' home surface: their planet ("wax-o" or "magneta", see
   -- scripts/twin.lua) until they leave by shuttle, then "nauvis". Without a
   -- player index: "wax-o" until a shuttle has left.
@@ -362,12 +379,19 @@ M.remote = {
     end
     return storage.left_wax_o and "nauvis" or "wax-o"
   end,
-  -- tests: launch a shuttle silo now (by unit number)
+  -- tests: launch a shuttle silo now (by unit number), on Wax-O or Magneta
   launch_shuttle = function(unit_number)
-    local surface = wax_o()
-    if not surface then return false end
-    for _, silo in pairs(surface.find_entities_filtered{name = "wax-o-shuttle-silo"}) do
-      if silo.unit_number == unit_number then return launch(silo) end
+    local names = {}
+    for name in pairs(SILOS) do
+      if prototypes.entity[name] then table.insert(names, name) end
+    end
+    for _, planet in pairs({"wax-o", "magneta"}) do
+      local surface = game.surfaces[planet]
+      if surface then
+        for _, silo in pairs(surface.find_entities_filtered{name = names}) do
+          if silo.unit_number == unit_number then return launch(silo) end
+        end
+      end
     end
     return false
   end,

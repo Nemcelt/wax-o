@@ -115,8 +115,8 @@ Décidé le 4 novembre 2026. Après Lumen, chacun peut revenir sur sa planète (
 ### Ce que chacune donne à l'autre à l'acte III
 | Échange | Pourquoi c'est vrai | Substitut |
 | --- | --- | --- |
-| Titane pur de Magneta → fonderie de Waxo | Le titane se coule fondu sous vide, sans creuset qui le pollue | Titane de Lumen directement, plus de rebuts (×4) |
-| Microcristalline de Waxo → inductances de Magneta | Les bobinages s'imprègnent de cire microcristalline | Vernis au mica, plus lent (×4) |
+| Titane pur de Magneta → fonderie de Waxo | Le titane se coule fondu sous vide, sans creuset qui le pollue | Titane de Lumen directement, 4 fois plus cher |
+| Microcristalline de Waxo → inductances de Magneta | Les bobinages s'imprègnent de cire microcristalline | Vernis au mica, 4 fois plus cher |
 
 ### Clés (déclarées à Duo Stars)
 - Waxo : `wax-o-titanium-casting` ×2 dans `duo-stars-frame-5`.

@@ -187,7 +187,12 @@ script.on_init(function()
   for name, tech in pairs(prototypes.technology) do
     if name:find("^wax%-o%-") then
       for _, ingredient in pairs(tech.research_unit_ingredients or {}) do
-        if ingredient.name == "logistic-science-pack" and name ~= "wax-o-lost-wax-casting" then
+        -- act III (back on Waxo after Lumen, with space science) may use green
+        local act3 = false
+        for _, i in pairs(tech.research_unit_ingredients or {}) do
+          if i.name == "space-science-pack" then act3 = true end
+        end
+        if ingredient.name == "logistic-science-pack" and not act3 then
           check(false, "no green science on Wax-O: " .. name)
         end
       end

@@ -642,3 +642,140 @@ milestone{
   prerequisites = {"wax-o-twin-exchange", "wax-o-shuttle"},
   recipes = departure_recipes, notes = {"departure-together"},
 }
+
+---------------------------------------------------------------- 7. act III: what each planet gives the other
+
+-- docs/MAGNETA.md, "Acte III et clés de Duo Stars". The two act III modules
+-- (prototypes/lostwax.lua on Waxo, prototypes/magneta_field.lua on Magneta)
+-- make their keys alone; here each one gets a better recipe with a product of
+-- the other planet. The planet's own recipe stays as the fallback, four times
+-- dearer, so a player whose twin is behind is slowed, never stuck. Everything
+-- is checked: nothing changes when a recipe or an item is missing.
+local fallback_factor = require("prototypes.twin_balance").waxo_fallback
+
+-- The first ingredient of `recipe` whose name contains `text`.
+local function find_by_pattern(recipe, text)
+  for index, stack in pairs(recipe.ingredients or {}) do
+    if string.find(stack.name, text, 1, true) then return index, stack end
+  end
+end
+
+-- The same amount of `name`, as an item or a fluid (10 fluid units for one
+-- item when the kind changes).
+local function swapped(stack, name)
+  local to_fluid = has_fluid(name) and not has_item(name)
+  local from_fluid = stack.type == "fluid"
+  local amount = stack.amount or 1
+  if from_fluid and not to_fluid then amount = math.max(1, math.ceil(amount / 10)) end
+  if to_fluid and not from_fluid then amount = amount * 10 end
+  if to_fluid then return fluid(name, amount) end
+  return item(name, amount)
+end
+
+-- `original` gets a noble copy `noble_name` where the ingredient found by
+-- `locate` becomes `part`; the original then costs `fallback_factor` times
+-- more ingredients and is named after `local_key`.
+local function act3_noble(original_name, noble_name, part, locate, local_key)
+  local original = data.raw.recipe[original_name]
+  if not original or data.raw.recipe[noble_name] then return false end
+  if not (has_item(part) or has_fluid(part)) then return false end
+  local index, stack = locate(original)
+  if not index then return false end
+  local noble_recipe = table.deepcopy(original)
+  noble_recipe.name = noble_name
+  noble_recipe.enabled = false
+  noble_recipe.hidden = nil
+  noble_recipe.localised_name = nil
+  noble_recipe.localised_description = nil
+  noble_recipe.ingredients[index] = swapped(stack, part)
+  if not valid(noble_recipe) then return false end
+  local product = original.main_product or (original.results and original.results[1] and original.results[1].name)
+  if product then
+    local product_item = data.raw.item[product]
+    noble_recipe.order = (product_item and product_item.order or original.order or "z") .. "-a"
+  end
+  data:extend({noble_recipe})
+  unlock_like(original_name, noble_name)
+
+  for _, s in pairs(original.ingredients) do s.amount = s.amount * fallback_factor end
+  if product then
+    original.localised_name = {"wax-o-exchange." .. local_key, {"?", {"item-name." .. product}, {"fluid-name." .. product}}}
+  end
+  if not original.localised_description then
+    original.localised_description = {"wax-o-exchange." .. local_key .. "-description"}
+  end
+  return true
+end
+
+-- Titanium is cast molten under vacuum: Magneta's levitation melter makes it
+-- pure, with no crucible to taint it. Lumen's plate goes straight in the
+-- shell, with many more rejects.
+act3_noble("wax-o-titanium-casting", "wax-o-titanium-casting-pure", "magneta-pure-titanium", function(r)
+  return find_ingredient(r, {"duo-stars-titanium-plate"})
+end, "lumen-titanium")
+
+-- Precision windings are impregnated with microcrystalline wax; Magneta's own
+-- mica varnish works, but slowly and with more waste.
+act3_noble("magneta-precision-inductor", "magneta-precision-inductor-microwax", "wax-o-microcrystalline-wax", function(r)
+  local index, stack = find_ingredient(r, {"magneta-mica-varnish"})
+  if not index then index, stack = find_by_pattern(r, "varnish") end
+  if not index then index, stack = find_by_pattern(r, "mica") end
+  return index, stack
+end, "mica-varnish")
+
+---------------------------------------------------------------- 8. Magneta's own shuttle silo
+
+-- Same shuttle, Magneta's look (copper and basalt): its own entity, placed
+-- only on Magneta; Waxo's silo only stands on Waxo. scripts/departure.lua
+-- handles both names.
+local waxo_silo = data.raw.container["wax-o-shuttle-silo"]
+if waxo_silo then
+  waxo_silo.surface_conditions = {{property = "wax-o-twin-launch-site", min = 1},
+                                  {property = "duo-stars-world-wax-o", min = 1}}
+end
+if waxo_silo and data.raw.planet["magneta"] then
+  local name = "magneta-shuttle-silo"
+  local copper = {r = 0.95, g = 0.68, b = 0.52, a = 1}
+  local silo = table.deepcopy(waxo_silo)
+  silo.name = name
+  silo.minable = {mining_time = 2, result = name}
+  silo.surface_conditions = {{property = "wax-o-twin-launch-site", min = 1},
+                             {property = "duo-stars-world-magneta", min = 1}}
+  silo.localised_description = {"wax-o-exchange.magneta-shuttle-silo-description"}
+  local icons
+  if lib.sprites[name] then
+    -- rendered by its own model (graphics/entity/magneta-shuttle-silo/)
+    silo.picture = {layers = {
+      lib.layer(name, ""),
+      lib.layer(name, "-shadow", {draw_as_shadow = true}),
+      lib.layer(name, "-glow", {draw_as_glow = true, blend_mode = "additive"}),
+    }}
+    icons = {{icon = lib.icon(name), icon_size = 64}}
+  else
+    -- Waxo's silo, tinted copper (shadow and glow untouched)
+    for _, layer in pairs(silo.picture and silo.picture.layers or {}) do
+      if not (layer.draw_as_shadow or layer.draw_as_glow) then layer.tint = copper end
+    end
+    icons = {{icon = lib.icon("wax-o-shuttle-silo"), icon_size = 64, tint = copper}}
+  end
+  silo.icon = nil
+  silo.icon_size = nil
+  silo.icons = icons
+  local waxo_item = data.raw.item["wax-o-shuttle-silo"]
+  data:extend({
+    silo,
+    {type = "item", name = name, icons = table.deepcopy(icons),
+     subgroup = waxo_item and waxo_item.subgroup or "wax-o-machines",
+     order = (waxo_item and waxo_item.order or "z[shuttle]-a") .. "-b[magneta]",
+     place_result = name, stack_size = 1,
+     localised_description = {"wax-o-exchange.magneta-shuttle-silo-description"}},
+  })
+  -- Magneta's shuttle recipe builds Magneta's silo
+  local magneta_recipe = data.raw.recipe["wax-o-shuttle-silo-magneta"]
+  if magneta_recipe then
+    for _, result in pairs(magneta_recipe.results or {}) do
+      if result.name == "wax-o-shuttle-silo" then result.name = name end
+    end
+    if magneta_recipe.main_product == "wax-o-shuttle-silo" then magneta_recipe.main_product = name end
+  end
+end
