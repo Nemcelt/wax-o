@@ -415,7 +415,14 @@ local function land(player, planet)
   close_choice(player)
   if not send(player, planet) then return end
   if rec.luggage or not player.character then
-    if player.controller_type == defines.controllers.spectator then player.create_character() end
+    -- create_character only works from the god controller: leave the
+    -- spectator view first (the player is already on their planet)
+    if player.controller_type == defines.controllers.spectator then
+      player.set_controller{type = defines.controllers.god}
+    end
+    if not player.character and player.controller_type == defines.controllers.god then
+      player.create_character()
+    end
     unpack(player, rec)
   end
   rec.home, rec.state = planet, "landed"

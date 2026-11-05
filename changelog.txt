@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.1
+Date: 2026-11-05
+  Bugfixes:
+    - Fixed a crash when choosing a planet at the start ("Can't set character for non player with non god controller"): the player now leaves the spectator view before getting a character.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.0
 Date: 2026-11-05
   Features:
