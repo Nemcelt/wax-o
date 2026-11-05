@@ -151,6 +151,8 @@ Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2
 | Ateliers magnétiques `magneta-magnetics` | Four à induction, séparateur magnétique à tambour, bobineuse, aimanteur, bassin de ferrofluide | Duo |
 | Frittage et lévitation `magneta-field` | Four de frittage, creuset froid à lévitation | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
 
+Depuis le 5 novembre 2026, chaque famille dit aussi son **métier** (champ `trade`, voir « Refonte de Nauvis » plus bas) : chaque niveau demande en plus la pièce métier de Duo Stars de son niveau.
+
 Sans niveaux : la ruche et le cérificateur solaire (pilotés par script), la bobine de champ (sa production vient du script), le châssis d'enfleurage et le moulin à pigments (petits débits), le Relais et les silos. Les recherches de niveaux portent le badge de leur planète en bas à gauche (le numéro du niveau est en bas à droite).
 
 ## Matrice des échanges
@@ -263,3 +265,61 @@ Décidé : un peu des deux. Waxo est encore allégée (navette 100, biocarburant
 - **Haute tension** (`magneta-transformer`, `magneta-transformer-station`) : le transformateur à noyau feuilleté ; la navette de Magneta en demande 4. Recherche `magneta-high-voltage`.
 
 Résultat : sur tout l'acte I, 22,2 k secondes de labo de chaque côté. Il reste plus de fabrication sur Waxo (brut +38 %, temps de fabrication +21 %), ce qui va avec ses filières agricoles ; les verrous de l'acte III sont à 10 %. Les missions de Duo Stars restent sur Nauvis : aucune avant l'acte II.
+
+## Refonte de Nauvis (5 novembre 2026)
+
+Duo Stars 0.10.0 refait Nauvis (`..\duo-stars\docs\NAUVIS.md`) : pétrochimie (gaz, saumure, air), pièces métier dans chaque niveau de bâtiment, châssis réduits à 0,75, matière des niveaux dessinée sur les bâtiments, sonde de relevé pour chaque satellite, gisements profonds, chantiers de Nauvis. Ce que Waxo & Magneta en fait :
+
+### Métiers des familles
+
+Chaque famille de la fiche (`prototypes/world.lua`) dit son métier, d'après ce que fait le bâtiment, comme les familles de Duo Stars (`lines.lua`) :
+
+| Métier (pièce de Duo) | Waxo | Magneta |
+| --- | --- | --- |
+| Mécanique (roulement) | Ligne de coulée, carrousel de trempage, filature à mèches, recycleur de bougies, décortiqueuse, presse à vis, miellerie (extracteur centrifuge) | Séparateur magnétique à tambour |
+| Fluides (bloc de vannes) | Marmite de mélange, refroidisseur de cire, raffinerie d'huile, hydrogénateur, cuve de winterisation, électrolyseur (comme la cellule chlore-soude de Duo), réacteur à biodiesel, fermenteur, alambic, colonne sous vide, déshuileuse | Bassin de ferrofluide |
+| Électricité (stator) | — | Bobineuse, aimanteur (comme l'usine électromagnétique de Duo) |
+| Chaleur (réfractaire) | Fondoir, étuve de cure, séchoir à coprah, four à charbon, fonderie à la cire perdue | Four à induction, four de frittage, creuset froid à lévitation |
+
+Matière des niveaux (`material`) : laissée par défaut (d'après la taille). Aucun bâtiment des deux planètes n'est un mât ni un sprite qui tourne avec sa direction.
+
+### Variantes locales des pièces métier
+
+Déclarées dans la fiche (`variants`) : réservées à leur planète, débloquées par la même recherche que la pièce de Duo (`duo-stars-tier-N-components`, faite sur Nauvis). Chaque planète fait mieux la pièce de son métier. On les a prises aux niveaux 2 et 3, ceux qu'on fabrique en grand nombre à l'acte III ; à partir du niveau 4, les pièces sont surtout des métaux des satellites (titane, Argenfer…), que ni l'une ni l'autre ne remplace.
+
+| Recette | Planète | Ingrédients → produit | Pièce de Duo (pour 2) |
+| --- | --- | --- | --- |
+| `wax-o-greased-bearing-2` (roulement graissé) | Waxo | 3 bronze, 1 acier, 1 graisse de cire → 2 roulements 2 (4 s) | 4 bronze, 2 acier |
+| `wax-o-greased-bearing-3` | Waxo | 5 bronze, 1 acier, 2 graisses de cire → 2 roulements 3 (6 s, sans fluide) | 6 bronze, 2 acier, 40 lubrifiant |
+| `magneta-wound-stator-2` (stator bobiné) | Magneta | 2 bobines, 3 plaques de fer → 2 stators 2 (4 s) | 16 fils d'étain, 4 fer |
+| `magneta-wound-stator-3` (isolé au mica) | Magneta | 3 bobines, 2 rubans de mica, 2 acier → 2 stators 3 (6 s) | 16 fils d'étain, 2 PVC, 2 acier |
+
+- Pourquoi c'est vrai : une bague en bronze garnie de graisse tourne sans bain d'huile ni bague en acier (palier lisse graissé) ; le mica est l'isolant des bobinages qui chauffent (classe H), mieux qu'une gaine en PVC.
+- Le stator se fait avec les bobines plutôt qu'avec le moteur électrique de Magneta : le moteur contient déjà un stator, la bobine est la bonne pièce.
+- Le roulement 3 de Waxo n'a pas besoin de lubrifiant, mais Waxo pouvait déjà en faire (lubrifiant à partir du biolubrifiant de colza) : la variante est moins chère, pas indispensable.
+- Les recettes se font à la main ou en machine d'assemblage, sans fluide.
+
+### Acte III et équilibre des jumelles
+
+`python tools/twin-report.py`, Normal, avant (dump avec Duo 0.9.0) et après (Duo 0.10.0, avec les métiers et les variantes) :
+
+| Étape | Labo Waxo | Labo Magneta | Artisanat Waxo | Artisanat Magneta |
+| --- | ---: | ---: | ---: | ---: |
+| Acte I entier | 22,2 k s → 22,2 k s | 22,2 k s → 22,2 k s | 84,4 k s → 84,3 k s | 69,9 k s → 69,9 k s |
+| Grand départ | 19,0 k s → 19,0 k s | 19,6 k s → 19,6 k s | 72,2 k s → 72,2 k s | 56,6 k s → 56,6 k s |
+| Verrous de l'acte III | 57,1 k s → 57,1 k s | 63,0 k s → 63,0 k s | 134,1 k s → 134,1 k s | 177,4 k s → 177,4 k s |
+
+Rien ne bouge, et c'est attendu :
+- **Acte I** : aucune science verte avant Nauvis, donc rien de la pétrochimie ni des pièces métier.
+- **Acte III** : aucune recette de Waxo ou de Magneta n'utilise ce que Duo a changé (plaquettes, plastique, carburant pour fusée, alliages refroidis au glycol, châssis et cartes 3). Ce qui vient de Nauvis reste le même : barils de pétrole brut et d'huile légère pour la colonne sous vide de Waxo (~3 400 barils), titane de Lumen pour le creuset de Magneta (~1 250 plaques), quelques circuits avancés et processeurs. Aucune recette n'est devenue impossible, aucune ne demande un fluide de Nauvis sur Waxo ou Magneta.
+- Les niveaux 2 à 6 des bâtiments ne sont pas sur le chemin des verrous : ils demandent maintenant aussi leurs pièces métier, faites sur Nauvis (ou, aux niveaux 2 et 3, avec les variantes ci-dessus).
+- **Navettes et départ** : inchangés. Le carburant de navette reste au biodiesel de Waxo ; le carburant pour fusée à l'acide nitrique ne concerne que le départ de Nauvis. Les sondes de relevé ne se font que sur Nauvis (ni Waxo à 1 100, ni Magneta à 900) : c'est l'affaire de l'acte II bis, pas des jumelles.
+- Les étapes du voyage (`lumen`, `inner-planets`) gardent leurs recherches : verrous et découvertes de Waxo et Magneta restent en place (test de chargement passé).
+
+### Séparateur d'air sur Waxo et Magneta
+
+Le séparateur d'air de Duo marche à une pression d'au moins 800 : Waxo (1 100) et Magneta (900) peuvent donc faire de l'oxygène et de l'azote. **On le garde** : il y a de l'air sur les deux planètes, et le séparateur ne prend que de l'électricité. Sur Waxo, c'est le courant de Magneta (par le Relais) qui le fait tourner, ce qui va avec l'idée des jumelles. Il arrive de Nauvis avec sa recherche bleue, donc jamais à l'acte I. L'hydrogène reste propre à Waxo (électrolyseur) : Nauvis n'en fait pas.
+
+### Un produit de Nauvis à l'acte III ?
+
+Pas ajouté. Les deux bâtiments de l'acte III qui le prendraient vraiment (glycol pour refroidir les moules d'injection de la fonderie, azote pour broyer la poudre NdFeB au four à induction) n'ont pas d'entrée de fluide, et leur en donner une demande de refaire leurs graphismes. Les deux planètes dépendent déjà de Nauvis à l'acte III (pétrole pour Waxo, titane de Lumen pour Magneta), et maintenant aussi par les pièces métier de leurs niveaux. À reprendre si un bâtiment de l'acte III reçoit une entrée de fluide : la poudre NdFeB broyée sous azote est le meilleur candidat (c'est le vrai procédé).

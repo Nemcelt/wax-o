@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 2026-11-05
+  Features:
+    - Trade parts: each Waxo and Magneta building family now has its trade, like Duo Stars' own buildings, and its tiers take the matching Duo trade part (bearing, valve block, stator or refractory).
+    - Wax-greased bearings on Waxo: tier 2 and 3 bearings with Waxo's wax grease, less bronze and steel and no lubricant. Waxo only.
+    - Wound stators on Magneta: tier 2 and 3 stators from Magneta's coils, mica-insulated, with no tin wire and no PVC. Magneta only.
+  Changes:
+    - Requires Duo Stars 0.10.0 (the Nauvis redesign). Act I is unchanged; act III and the shuttles need nothing new from Nauvis.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.0
 Date: 2026-11-04
   Major Features:

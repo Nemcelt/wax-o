@@ -67,15 +67,19 @@ end
 -- Age lines.
 local ACT_III = {1, 4, 4, 5, 5, 6}
 
+-- A chain is {name, ..., trade = "..."}: `trade` is the Duo trade part each
+-- tier also takes (mechanics, fluids, electric, heat; ADDONS.md), nil for none.
 local function tiers(group, chains, science)
   local list = {}
   for _, chain in pairs(chains) do
     local present = {}
-    for _, name in pairs(chain) do
+    for _, name in ipairs(chain) do
       if not machine(name) then break end
       table.insert(present, name)
     end
-    if #present > 0 then table.insert(list, {chain = present, group = group, science = science}) end
+    if #present > 0 then
+      table.insert(list, {chain = present, group = group, science = science, trade = chain.trade})
+    end
   end
   return list
 end
@@ -92,27 +96,69 @@ local waxo_tiers = concat(
   -- the candle workshop; the melter and the pouring line go on from their
   -- electric twins (induction melter, thermostat pouring line)
   tiers("wax-o-candle-making", {
-    {"wax-o-melter", "wax-o-induction-melter"},
-    {"wax-o-pouring-line", "wax-o-precision-pouring-line"},
-    {"wax-o-dipping-carousel"}, {"wax-o-blending-kettle"}, {"wax-o-wax-cooler"}, {"wax-o-curing-cabinet"},
-    {"wax-o-spinning-mill"}, {"wax-o-candle-recycler"},
+    {"wax-o-melter", "wax-o-induction-melter", trade = "heat"},
+    {"wax-o-pouring-line", "wax-o-precision-pouring-line", trade = "mechanics"},
+    {"wax-o-dipping-carousel", trade = "mechanics"}, {"wax-o-blending-kettle", trade = "fluids"},
+    {"wax-o-wax-cooler", trade = "fluids"}, {"wax-o-curing-cabinet", trade = "heat"},
+    {"wax-o-spinning-mill", trade = "mechanics"}, {"wax-o-candle-recycler", trade = "mechanics"},
   }),
   -- seeds, oils and plant waxes; the copra dryer and the charcoal kiln stay burners
   tiers("wax-o-oils", {
-    {"wax-o-huller"}, {"wax-o-screw-press"}, {"wax-o-oil-refinery"}, {"wax-o-hydrogenator"},
-    {"wax-o-winterisation-tank"}, {"wax-o-electrolyser"}, {"wax-o-biodiesel-reactor"},
-    {"wax-o-honey-house"}, {"wax-o-fermenter"}, {"wax-o-still"},
-    {"wax-o-copra-dryer"}, {"wax-o-charcoal-kiln"},
+    {"wax-o-huller", trade = "mechanics"}, {"wax-o-screw-press", trade = "mechanics"},
+    {"wax-o-oil-refinery", trade = "fluids"}, {"wax-o-hydrogenator", trade = "fluids"},
+    {"wax-o-winterisation-tank", trade = "fluids"}, {"wax-o-electrolyser", trade = "fluids"},
+    {"wax-o-biodiesel-reactor", trade = "fluids"}, {"wax-o-honey-house", trade = "mechanics"},
+    {"wax-o-fermenter", trade = "fluids"}, {"wax-o-still", trade = "fluids"},
+    {"wax-o-copra-dryer", trade = "heat"}, {"wax-o-charcoal-kiln", trade = "heat"},
   }),
   -- act III: paraffin refining and the lost-wax foundry (Waxo only, like their tier 1)
   tiers("wax-o-lost-wax", {
-    {"wax-o-vacuum-column"}, {"wax-o-dewaxer"}, {"wax-o-lost-wax-foundry"},
+    {"wax-o-vacuum-column", trade = "fluids"}, {"wax-o-dewaxer", trade = "fluids"},
+    {"wax-o-lost-wax-foundry", trade = "heat"},
   }, ACT_III)
 )
+
+-- Local variants of Duo's trade parts (docs/MAGNETA.md, "Pièces métier"):
+-- each planet makes the part of its own trade more cheaply, on the planet only,
+-- unlocked with Duo's original (Duo Stars applies `variants`). A variant is
+-- made only when Duo's part and every ingredient exist.
+local function variants(list)
+  local declared = {}
+  for _, v in pairs(list) do
+    local ok = data.raw.recipe[v.of] ~= nil
+    for _, ingredient in pairs(v.ingredients) do
+      ok = ok and data.raw.item[ingredient[1]] ~= nil
+    end
+    if ok then
+      local ingredients = {}
+      for _, ingredient in pairs(v.ingredients) do table.insert(ingredients, lib.item(ingredient[1], ingredient[2])) end
+      local original = data.raw.recipe[v.of]
+      data:extend({{
+        type = "recipe", name = v.recipe, enabled = false, allow_productivity = true,
+        energy_required = v.time, ingredients = ingredients,
+        results = {lib.item(v.of, v.count)},
+        subgroup = original.subgroup, order = (original.order or v.of) .. "-z",
+      }})
+      table.insert(declared, {of = v.of, recipe = v.recipe})
+    end
+  end
+  return declared
+end
+
+-- Waxo: a bronze bush packed with wax grease runs without a steel race or an
+-- oil bath: less bronze and steel, and no lubricant at tier 3.
+local GREASE = "wax-o-wax-grease"
+local waxo_variants = variants({
+  {recipe = "wax-o-greased-bearing-2", of = "duo-stars-bearing-2", count = 2, time = 4,
+   ingredients = {{"duo-stars-bronze", 3}, {"steel-plate", 1}, {GREASE, 1}}},
+  {recipe = "wax-o-greased-bearing-3", of = "duo-stars-bearing-3", count = 2, time = 6,
+   ingredients = {{"duo-stars-bronze", 5}, {"steel-plate", 1}, {GREASE, 2}}},
+})
 
 DuoStars.register_world{
   name = "wax-o",
   tiers = waxo_tiers,
+  variants = waxo_variants,
   start = true,
   visits = {
     {after = "lumen", discovery = "planet-discovery-wax-o", gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
@@ -189,8 +235,19 @@ local function magneta_only()
   return {recipes = recipes, entities = entities}
 end
 
+  -- Magneta: stators wound from its own coils, insulated with mica tape
+  -- instead of tin wire and a PVC sheath (mica is the class-H insulation of
+  -- hot windings).
+  local magneta_variants = variants({
+    {recipe = "magneta-wound-stator-2", of = "duo-stars-stator-2", count = 2, time = 4,
+     ingredients = {{"magneta-coil", 2}, {"iron-plate", 3}}},
+    {recipe = "magneta-wound-stator-3", of = "duo-stars-stator-3", count = 2, time = 6,
+     ingredients = {{"magneta-coil", 3}, {"magneta-mica-tape", 2}, {"steel-plate", 2}}},
+  })
+
 DuoStars.register_world{
     name = "magneta",
+    variants = magneta_variants,
     start = true,
     visits = {
       {after = "lumen", discovery = "planet-discovery-magneta", gate = "magneta-field-mastery", opens = "inner-planets"},
@@ -199,11 +256,13 @@ DuoStars.register_world{
     local_only = magneta_only(),
     tiers = concat(
       tiers("magneta-magnetics", {
-        {"magneta-induction-furnace"}, {"magneta-magnetic-separator"}, {"magneta-coil-winder"},
-        {"magneta-magnetizer"}, {"magneta-ferrofluid-basin"},
+        {"magneta-induction-furnace", trade = "heat"}, {"magneta-magnetic-separator", trade = "mechanics"},
+        {"magneta-coil-winder", trade = "electric"}, {"magneta-magnetizer", trade = "electric"},
+        {"magneta-ferrofluid-basin", trade = "fluids"},
       }),
       -- act III: sintered magnets and levitation melting
-      tiers("magneta-field", {{"magneta-sintering-furnace"}, {"magneta-levitation-melter"}}, ACT_III)
+      tiers("magneta-field", {{"magneta-sintering-furnace", trade = "heat"},
+                              {"magneta-levitation-melter", trade = "heat"}}, ACT_III)
     ),
   }
 end
