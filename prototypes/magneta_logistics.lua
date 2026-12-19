@@ -126,27 +126,10 @@ if sprites[key .. "-platform"] then
   inserter.hand_closed_shadow = shadow("hand-closed")
 end
 
----------------------------------------------------------------- wall: Factorio's stone wall, recoloured to basalt
+---------------------------------------------------------------- wall: Duo Stars' stone wall, tinted to basalt
 
-local KEEP = {"diode", "remnants"}
-local function rewrite(value)
-  if type(value) == "table" then
-    for k, v in pairs(value) do value[k] = rewrite(v) end
-    return value
-  end
-  if type(value) ~= "string" then return value end
-  local prefix = "__base__/graphics/entity/wall/"
-  if value:sub(1, #prefix) == prefix then
-    local file = value:sub(#prefix + 1)
-    for _, keep in pairs(KEEP) do
-      if file:find(keep, 1, true) then return value end
-    end
-    return G .. "wall/" .. file
-  end
-  return value
-end
 local wall = reskin("wall", "stone-wall", "magneta-basalt-wall")
-wall.pictures = rewrite(wall.pictures)
+lib.tint_sprites(wall.pictures, {r = 0.45, g = 0.43, b = 0.52}, {"diode", "frost"})
 
 data:extend({coil_pylon, great_pylon, lamp, shielded_crate, shielded_chest, inserter, wall})
 

@@ -107,6 +107,32 @@ local function build_chain(surface)
   end
 end
 
+-- Rows for the pipes and walls picture: Duo Stars' own next to the wax and
+-- basalt versions (each row: entity name, kind).
+local WALL_ROWS = {
+  {"pipe", "pipe"}, {"wax-o-wax-pipe", "pipe"},
+  {"stone-wall", "wall"}, {"wax-o-wax-brick-wall", "wall"}, {"magneta-basalt-wall", "wall"},
+}
+local WALLS = {x = 400, y = -80}
+
+local function build_walls(surface)
+  local tiles = {}
+  for x = -10, 10 do
+    for y = -8, 8 do table.insert(tiles, {name = "refined-concrete", position = {WALLS.x + x, WALLS.y + y}}) end
+  end
+  surface.set_tiles(tiles)
+  for row, spec in pairs(WALL_ROWS) do
+    local y = WALLS.y - 6 + (row - 1) * 3
+    if prototypes.entity[spec[1]] then
+      for x = -6, 6 do
+        surface.create_entity{name = spec[1], position = {WALLS.x + x, y}, force = "player"}
+      end
+      -- a corner and an end piece
+      surface.create_entity{name = spec[1], position = {WALLS.x + 6, y + 1}, force = "player"}
+    end
+  end
+end
+
 script.on_init(function()
   local surface = game.surfaces["wax-o"]
   check(surface ~= nil, "Wax-O surface exists")
@@ -222,6 +248,7 @@ script.on_init(function()
   end
   bench(surface)
   build_chain(surface)
+  build_walls(surface)
   for name, module in pairs(active_modules()) do
     if module.on_init then
       local ok, err = pcall(module.on_init, check, surface, BENCH)
@@ -243,6 +270,7 @@ local function screenshots()
     {"wax-o-night.png", at, 1, 0.5},
     {"wax-o-wide.png", {x = 0, y = 0}, 0.35, 0.0},
     {"wax-o-bench.png", {x = BENCH.x, y = BENCH.y}, 0.6, 0.0},
+    {"wax-o-walls.png", {x = WALLS.x, y = WALLS.y}, 1, 0.0},
   }
   for _, shot in pairs(shots) do
     game.take_screenshot{surface = surface, position = shot[2], resolution = {1920, 1080}, zoom = shot[3],

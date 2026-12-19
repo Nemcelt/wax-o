@@ -34,6 +34,26 @@ function lib.layer(name, suffix, extra, folder)
   return sprite
 end
 
+--- Tints every sprite layer under `value` (pictures of a copied entity),
+--- except shadows, glows and files whose path contains one of `keep`.
+--- Used for the wax and basalt versions of pipes and walls: Duo Stars has
+--- already replaced Factorio's sprites with its own models by then.
+function lib.tint_sprites(value, tint, keep)
+  if type(value) ~= "table" then return value end
+  local file = value.filename or (value.filenames and value.filenames[1])
+  if type(file) == "string" and file:sub(-4) == ".png" then
+    local skip = value.draw_as_shadow or value.draw_as_glow or value.draw_as_light
+    for _, word in pairs(keep or {}) do
+      if file:find(word, 1, true) then skip = true end
+    end
+    if not skip then value.tint = tint end
+  end
+  for key, child in pairs(value) do
+    if type(child) == "table" and key ~= "filenames" then lib.tint_sprites(child, tint, keep) end
+  end
+  return value
+end
+
 function lib.item(name, amount) return {type = "item", name = name, amount = amount} end
 function lib.fluid(name, amount, extra)
   local stack = {type = "fluid", name = name, amount = amount}

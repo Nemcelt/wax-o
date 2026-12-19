@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $testRoot = Join-Path $env:LOCALAPPDATA "wax-o-test"
 $output = Join-Path $testRoot "write-data\script-output"
-$names = "wax-o-day.png", "wax-o-night.png", "wax-o-wide.png"
+$names = "wax-o-day.png", "wax-o-night.png", "wax-o-wide.png", "wax-o-bench.png", "wax-o-walls.png"
 foreach ($name in $names) { Remove-Item (Join-Path $output $name) -ErrorAction SilentlyContinue }
 
 $allArgs = @("--config", "`"$(Join-Path $testRoot 'config.ini')`"", "--mod-directory", "`"$(Join-Path $testRoot 'mods')`"",

@@ -355,6 +355,16 @@ local function unpack(player, rec)
   local luggage = rec.luggage
   rec.luggage = nil
   if not (luggage and luggage.valid) then return end
+  -- The worn armor goes back on first (Duo Stars dismantles a role armor
+  -- that lands in the main inventory).
+  local armor_slot = player.get_inventory(defines.inventory.character_armor)
+  for i = 1, #luggage do
+    local stack = luggage[i]
+    if armor_slot and armor_slot.is_empty() and stack.valid_for_read and stack.type == "armor" then
+      armor_slot[1].transfer_stack(stack)
+      break
+    end
+  end
   for i = 1, #luggage do
     local stack = luggage[i]
     if stack.valid_for_read then

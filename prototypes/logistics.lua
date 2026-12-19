@@ -156,30 +156,12 @@ add_tier_recipes("ceresin",
   {item("electronic-circuit", 5), item("iron-plate", 5), item("wax-o-ceresin-belt", 4), item("wax-o-ozokerite", 4)},
   2, false)
 
----------------------------------------------------------------- pipes, walls: recoloured paths
+---------------------------------------------------------------- pipes, walls: tinted
 
-local KEEP = {"fluid", "visualization", "disabled-visualization", "steam", "diode"}
-local RECOLOURED = {"pipe", "pipe-to-ground", "pipe-covers", "wall"}
-
---- Points Factorio's pipe and wall sprites to their wax versions (same names).
-local function rewrite(value)
-  if type(value) == "table" then
-    for k, v in pairs(value) do value[k] = rewrite(v) end
-    return value
-  end
-  if type(value) ~= "string" then return value end
-  for _, folder in pairs(RECOLOURED) do
-    local prefix = "__base__/graphics/entity/" .. folder .. "/"
-    if value:sub(1, #prefix) == prefix then
-      local file = value:sub(#prefix + 1)
-      for _, keep in pairs(KEEP) do
-        if file:find(keep, 1, true) then return value end
-      end
-      return G .. folder .. "/" .. file
-    end
-  end
-  return value
-end
+-- Layers that keep their own look: fluid, overlays, freezing, lights.
+local KEEP = {"fluid", "visualization", "steam", "diode", "frost"}
+local COPPER_WAX = {r = 0.85, g = 0.56, b = 0.36}
+local WAX_BRICK = {r = 0.92, g = 0.76, b = 0.70}
 
 local function reskin(kind, source, name, extra)
   local entity = table.deepcopy(data.raw[kind][source])
@@ -195,12 +177,13 @@ local function reskin(kind, source, name, extra)
   return entity
 end
 
-local pipe = rewrite(reskin("pipe", "pipe", "wax-o-wax-pipe"))
-local pipe_to_ground = rewrite(reskin("pipe-to-ground", "pipe-to-ground", "wax-o-wax-pipe-to-ground"))
+local pipe = lib.tint_sprites(reskin("pipe", "pipe", "wax-o-wax-pipe"), COPPER_WAX, KEEP)
+local pipe_to_ground = lib.tint_sprites(reskin("pipe-to-ground", "pipe-to-ground", "wax-o-wax-pipe-to-ground"),
+  COPPER_WAX, KEEP)
 for _, connection in pairs(pipe_to_ground.fluid_box.pipe_connections) do
   if connection.connection_type == "underground" then connection.max_underground_distance = 11 end
 end
-local wall = rewrite(reskin("wall", "stone-wall", "wax-o-wax-brick-wall"))
+local wall = lib.tint_sprites(reskin("wall", "stone-wall", "wax-o-wax-brick-wall"), WAX_BRICK, KEEP)
 wall.max_health = math.floor(data.raw.wall["stone-wall"].max_health * 1.1)
 
 ---------------------------------------------------------------- inserter

@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 Remove-Item $zipPath -ErrorAction SilentlyContinue
 
 # What the game reads: these root files, the root .lua files and these folders.
-$rootFiles = @("info.json", "changelog.txt", "thumbnail.png")
+$rootFiles = @("info.json", "changelog.txt", "thumbnail.png", "LICENSE", "CREDITS.md")
 $folders = @("graphics", "locale", "prototypes", "scripts", "sound")
 $skippedNames = @("Thumbs.db", "desktop.ini", ".gitignore", ".gitattributes")
 $skippedExtensions = @(".py", ".pyc", ".blend", ".blend1", ".psd", ".kra", ".xcf", ".md")

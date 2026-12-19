@@ -1,4 +1,18 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 2026-12-19
+  Info:
+    - First public release, in early development: not yet tested through a full playthrough.
+    - Requires Duo Stars 0.14.0.
+  Balancing:
+    - Magneta's grid in act I: flywheel storage, a magnetometer that marks rich magnetite and monazite fields, transformers and a transformer station, with three researches before Magneta's shuttle.
+    - Waxo's act I research is cheaper, for about as much lab time as Magneta's.
+  Bugfixes:
+    - Wax pipes, wax brick walls and basalt walls show their own colours again (they looked like Duo Stars' pipes and stone walls).
+    - Changing planet keeps the worn armor on.
+  Locale:
+    - The mod name and description are translated.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.1
 Date: 2026-11-05
   Bugfixes:

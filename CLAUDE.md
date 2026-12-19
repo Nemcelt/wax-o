@@ -1,6 +1,6 @@
 # Waxo & Magneta (mod `wax-o`)
 
-Player-facing names: the mod is "Waxo & Magneta", the candle planet is "Waxo" (renamed from Wax-O on 2026-11-04). Internal names stay `wax-o` / `wax-o-*` (mod name, planet, prototypes) so saves and Duo Stars' tables keep working.
+Player-facing names: the mod is "Waxo & Magneta" (portal and mod list title: "Waxo & Magneta (Duo Stars)"), the candle planet is "Waxo" (renamed from Wax-O on 2026-11-04). Internal names stay `wax-o` / `wax-o-*` (mod name, planet, prototypes) so saves and Duo Stars' tables keep working.
 
 **Since 2026-11-04 this mod holds two twin starting planets: Wax-O (candles, no electricity of its own) and Magneta (magnetic, no fuel, organics or wax). Each player starts on one; they depend on each other through the Duo Relay (shared chest + power). Design: `docs/MAGNETA.md`.**
 
