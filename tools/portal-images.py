@@ -97,7 +97,6 @@ def main():
     banner()
     day_and_night()
     save(crop(SHOTS / "magneta-day.png", (240, 120, 1820, 960)), "magneta.jpg")
-    save(crop(SHOTS / "wax-o-wide.png"), "waxo-wide.jpg")
     machines(["wax-o-vacuum-column", "wax-o-dewaxer", "wax-o-lost-wax-foundry", "wax-o-twin-relay-wax-o"],
              ["Vacuum column", "Dewaxer", "Lost-wax foundry", "Duo Relay"], "machines-waxo.jpg")
     machines(["magneta-induction-furnace", "magneta-coil-winder", "magneta-field-coil", "magneta-levitation-melter"],
