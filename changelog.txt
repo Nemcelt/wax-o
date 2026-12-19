@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.1
+Date: 2026-12-19
+  Info:
+    - Requires Duo Stars 0.14.2 (offshore pumps can be placed again).
+  Balancing:
+    - Magneta's creatures have much less health and armor: early raids can be fought off.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.0
 Date: 2026-12-19
   Info:
