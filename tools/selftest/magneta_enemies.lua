@@ -10,6 +10,17 @@ T.on_init = function(check, _)
     check(prototypes.entity[name] ~= nil, "magneta enemy prototype: " .. name)
   end
   check(prototypes.autoplace_control["magneta-filing-nest"] ~= nil, "autoplace control magneta-filing-nest")
+
+  -- early balance: a crawler dies to a few firearm-magazine bullets (5 physical)
+  local crawler_proto = prototypes.entity["magneta-filing-crawler"]
+  if crawler_proto then
+    local health = crawler_proto.get_max_health()
+    local armour = (crawler_proto.resistances or {}).physical or {decrease = 0, percent = 0}
+    local per_shot = math.max(5 - armour.decrease, 0.5) * (1 - armour.percent)
+    local shots = math.ceil(health / per_shot)
+    check(health <= 25, "crawler health within the early target", tostring(health))
+    check(shots <= 8, "crawler dies to at most 8 firearm bullets", tostring(shots))
+  end
   local planet = game.planets["magneta"]
   if not planet then
     check(false, "planet magneta")

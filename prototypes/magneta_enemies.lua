@@ -10,6 +10,26 @@ local lib = require("prototypes.lib")
 local G = lib.G
 local S = lib.sprites
 
+-- ---------------------------------------------------------------- balance
+
+-- Health and armour of the filing enemies. Physical armour (flat decrease,
+-- then percent) is what decides how many bullets they take, so it is tuned
+-- with the health. Shots to kill at zero research, firearm (5) / piercing (8):
+--   crawler   ~6 / 4    (vanilla small biter 3 / 2, medium 84 / 21)
+--   colossus  ~2250 / 375 (vanilla big biter 2084 / 834)
+--   nest      ~138 / 69 (same as the vanilla biter spawner)
+-- Damage is set separately in each creature (not part of this table).
+local BALANCE = {
+  crawler = {health = 20, healing = 0.01, physical = {decrease = 1, percent = 10}},
+  colossus = {health = 600, healing = 0.1, physical = {decrease = 6, percent = 20}},
+  nest = {health = 350, healing = 0.03, physical = {decrease = 2, percent = 15}},
+}
+
+local function physical(kind)
+  local armour = BALANCE[kind].physical
+  return {type = "physical", decrease = armour.decrease, percent = armour.percent}
+end
+
 local hit_effects
 do
   local ok, module = pcall(require, "__base__.prototypes.entity.hit-effects")
@@ -144,11 +164,11 @@ end
 -- Iron filings: bullets ring off them, fire hardly bothers them, a strong
 -- current scatters the field that holds them together.
 local crawler, crawler_corpse = creature{
-  name = "magneta-filing-crawler", order = "a", health = 70, healing = 0.02,
+  name = "magneta-filing-crawler", order = "a", health = BALANCE.crawler.health, healing = BALANCE.crawler.healing,
   speed = 0.19, distance_per_frame = 0.09, vision = 30, range = 0.6, cooldown = 35, damage = 12,
   collision_box = {{-0.2, -0.2}, {0.2, 0.2}}, selection_box = {{-0.5, -0.6}, {0.5, 0.4}},
   resistances = {
-    {type = "physical", decrease = 3, percent = 20},
+    physical("crawler"),
     {type = "fire", percent = 50},
     {type = "explosion", percent = 10},
     {type = "electric", percent = -30},
@@ -156,11 +176,11 @@ local crawler, crawler_corpse = creature{
   sound_volume = 0.35, corpse_time = 10 * 60 * 60,
 }
 local colossus, colossus_corpse = creature{
-  name = "magneta-filing-colossus", order = "b", health = 1500, healing = 0.1,
+  name = "magneta-filing-colossus", order = "b", health = BALANCE.colossus.health, healing = BALANCE.colossus.healing,
   speed = 0.13, distance_per_frame = 0.16, vision = 36, range = 1.4, cooldown = 50, damage = 60,
   collision_box = {{-0.6, -0.6}, {0.6, 0.6}}, selection_box = {{-1.1, -1.4}, {1.1, 0.9}},
   resistances = {
-    {type = "physical", decrease = 10, percent = 35},
+    physical("colossus"),
     {type = "fire", percent = 60},
     {type = "explosion", decrease = 5, percent = 20},
     {type = "laser", percent = 10},
@@ -178,10 +198,10 @@ nest.icon_size = 64
 nest.icons = nil
 nest.order = "z[magneta]-c"
 nest.factoriopedia_simulation = nil
-nest.max_health = 500
-nest.healing_per_tick = 0.03
+nest.max_health = BALANCE.nest.health
+nest.healing_per_tick = BALANCE.nest.healing
 nest.resistances = {
-  {type = "physical", decrease = 3, percent = 20},
+  physical("nest"),
   {type = "fire", percent = 60},
   {type = "explosion", decrease = 5},
   {type = "electric", percent = -20},
