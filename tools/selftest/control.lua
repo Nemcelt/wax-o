@@ -276,6 +276,31 @@ local function screenshots()
     game.take_screenshot{surface = surface, position = shot[2], resolution = {1920, 1080}, zoom = shot[3],
                          daytime = shot[4], path = shot[1], show_entity_info = false, anti_alias = true}
   end
+  -- Magneta: a few of its buildings on its own ground (graphics runs only).
+  local planet = game.planets["magneta"]
+  if not planet then return end
+  local magneta = planet.surface or planet.create_surface()
+  magneta.request_to_generate_chunks({0, 0}, 3)
+  magneta.force_generate_chunk_requests()
+  local area = {{-22, -12}, {22, 12}}
+  for _, entity in pairs(magneta.find_entities_filtered{area = area}) do
+    if entity.valid and entity.type ~= "character" then entity.destroy() end
+  end
+  local layout = {
+    {"magneta-induction-furnace", -12, -4}, {"magneta-coil-winder", -4, -4}, {"magneta-magnetizer", 4, -4},
+    {"magneta-sintering-furnace", 12, -4}, {"magneta-levitation-melter", -10, 5}, {"magneta-field-coil", 0, 5},
+    {"magneta-flywheel", 6, 5}, {"magneta-magnetometer", 11, 5}, {"magneta-aurora-lamp", -16, 0},
+    {"magneta-great-pylon", 16, 0},
+  }
+  for _, spec in pairs(layout) do
+    if prototypes.entity[spec[1]] then
+      magneta.create_entity{name = spec[1], position = {spec[2], spec[3]}, force = "player"}
+    end
+  end
+  for _, shot in pairs({{"magneta-day.png", 0.0}, {"magneta-night.png", 0.5}}) do
+    game.take_screenshot{surface = magneta, position = {0, 0}, resolution = {1920, 1080}, zoom = 1.5,
+                         daytime = shot[2], path = shot[1], show_entity_info = false, anti_alias = true}
+  end
 end
 
 script.on_event(defines.events.on_tick, function()

@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $testRoot = Join-Path $env:LOCALAPPDATA "wax-o-test"
 $output = Join-Path $testRoot "write-data\script-output"
-$names = "wax-o-day.png", "wax-o-night.png", "wax-o-wide.png", "wax-o-bench.png", "wax-o-walls.png"
+$names = "wax-o-day.png", "wax-o-night.png", "wax-o-wide.png", "wax-o-bench.png", "wax-o-walls.png", "magneta-day.png", "magneta-night.png"
 foreach ($name in $names) { Remove-Item (Join-Path $output $name) -ErrorAction SilentlyContinue }
 
 $allArgs = @("--config", "`"$(Join-Path $testRoot 'config.ini')`"", "--mod-directory", "`"$(Join-Path $testRoot 'mods')`"",
@@ -24,7 +24,11 @@ while ((Get-Date) -lt $deadline) {
   $done = @($names | Where-Object { Test-Path (Join-Path $output $_) }).Count -eq $names.Count
   if ($done) { Start-Sleep -Seconds 3; break }
 }
+# Steam may restart the game in a new process: stop every instance of this folder.
 Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name = 'factorio.exe'" |
+  Where-Object { $_.CommandLine -like "*wax-o-test*" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 $target = Join-Path $repo "tools\build\screenshots"
 New-Item -ItemType Directory -Force $target | Out-Null
 $found = 0
