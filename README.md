@@ -4,7 +4,7 @@ Deux planètes de départ jumelles pour Factorio 2.1 + Space Age et Duo Stars, �
 
 *Two twin starting planets for Duo Stars (required), played together. Internal names keep the `wax-o-` prefix and the mod name `wax-o`. See CLAUDE.md, docs/MAGNETA.md and ..\duo-stars\docs\ADDONS.md.*
 
-Cahiers des charges : Waxo, Waxo & Magneta ; conception de Magneta : `docs/MAGNETA.md`.
+Conception de Magneta : `docs/MAGNETA.md`.
 
 **Version 0.4.0** (voir `changelog.txt`), demande Duo Stars 0.10.0. Pour installer et lancer une partie à deux : [docs/JOUER-A-DEUX.md](docs/JOUER-A-DEUX.md).
 

@@ -4,3 +4,6 @@ tools/build/
 Thumbs.db
 __pycache__/
 dist/
+
+# Personal notes for Claude (private links)
+CLAUDE.local.md

@@ -1,6 +1,6 @@
 # Magneta et Waxo : deux planètes jumelles
 
-Décidé le 4 novembre 2026. Page de présentation : (private link). Ce document fait référence pour Magneta et pour la refonte de Waxo qui la rend dépendante de Magneta. Il complète `tools/CONTRACT.md` (noms partagés) et `..\duo-stars\docs\ADDONS.md`.
+Décidé le 4 novembre 2026. Ce document fait référence pour Magneta et pour la refonte de Waxo qui la rend dépendante de Magneta. Il complète `tools/CONTRACT.md` (noms partagés) et `..\duo-stars\docs\ADDONS.md`.
 
 ## Le principe
 
