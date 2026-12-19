@@ -50,6 +50,19 @@ function M.on_init(check, surface, bench)
   local lab = prototypes.entity["lab"]
   check(lab ~= nil and has(lab.lab_inputs, "wax-o-chandler-pack"), "lostwax: labs accept the Chandler pack")
 
+  -- The oils of the vacuum column come from Nauvis in barrels (rockets carry no fluid):
+  -- the barrels must exist and be emptied on Wax-O.
+  local wax_o = game.surfaces["wax-o"]
+  for _, fluid in pairs({"crude-oil", "light-oil", "heavy-oil"}) do
+    local empty = prototypes.recipe["empty-" .. fluid .. "-barrel"]
+    local allowed = empty ~= nil and wax_o ~= nil
+    for _, c in pairs(allowed and empty.surface_conditions or {}) do
+      local value = wax_o.get_property(c.property)
+      if (c.min and value < c.min) or (c.max and value > c.max) then allowed = false end
+    end
+    check(prototypes.item[fluid .. "-barrel"] ~= nil and allowed, "lostwax: " .. fluid .. " reaches Wax-O in barrels")
+  end
+
   local gate = prototypes.technology["wax-o-lost-wax-casting"]
   if gate then
     check(gate.prerequisites["wax-o-investment-casting"] ~= nil, "lostwax: the gate needs investment casting")
