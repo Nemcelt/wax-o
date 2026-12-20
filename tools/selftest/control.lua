@@ -150,6 +150,22 @@ script.on_init(function()
   for _, name in pairs({"coal", "crude-oil"}) do
     check(surface.count_entities_filtered{area = area, name = name} == 0, "no " .. name .. " on Wax-O")
   end
+  -- rushes can be farmed: the rush is the seed, the plant grows on fertile soil only
+  local rush_seed = prototypes.item["wax-o-rush"].plant_result
+  check(rush_seed and rush_seed.name == "wax-o-rush-plant", "the rush is planted as wax-o-rush-plant")
+  check(surface.count_entities_filtered{area = area, name = "wax-o-rush-plant"} == 0, "no cultivated rush on the map")
+  local function rush_spot(tile)
+    local found = surface.find_tiles_filtered{area = area, name = tile, limit = 200}
+    for _, t in pairs(found) do
+      local pos = {t.position.x + 0.5, t.position.y + 0.5}
+      if surface.can_place_entity{name = "wax-o-rush-plant", position = pos, build_check_type = defines.build_check_type.manual} then
+        return true
+      end
+    end
+    return false
+  end
+  check(rush_spot("wax-o-fertile-soil"), "rushes can be planted on fertile soil")
+  check(not rush_spot("wax-o-marbled-wax"), "rushes cannot be planted on marbled wax")
   for _, name in pairs({"wax-o-marbled-wax", "wax-o-poured-wax", "wax-o-waxy-rock", "wax-o-fertile-soil", "water"}) do
     local count = surface.count_tiles_filtered{area = area, name = name}
     check(count > 0, "tile " .. name, tostring(count))

@@ -27,6 +27,8 @@ data:extend({
     icon_size = 64,
     subgroup = "wax-o-raw",
     order = "b[rush]",
+    plant_result = "wax-o-rush-plant",
+    place_result = "wax-o-rush-plant",
     fuel_categories = {"chemical"},
     fuel_value = "1MJ",
     stack_size = 100,

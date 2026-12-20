@@ -85,3 +85,34 @@ data:extend({
     },
   },
 })
+
+-- Cultivated rushes: the rush itself is planted (real rushes are grown from
+-- divided clumps), so agricultural towers keep the wicks and the candle pack
+-- coming once the wild clumps run out. Never generated on the map.
+local tree = data.raw.tree["tree-01"]
+data:extend({
+  {
+    type = "plant",
+    name = "wax-o-rush-plant",
+    icon = G .. "icons/wax-o-rush.png",
+    icon_size = 64,
+    flags = {"placeable-neutral", "placeable-off-grid", "breaths-air"},
+    minable = {mining_particle = "wooden-particle", mining_time = 0.5,
+               results = {{type = "item", name = "wax-o-rush", amount = 8}}},
+    growth_ticks = 4 * 60 * 60,
+    emissions_per_second = {pollution = -0.001},
+    max_health = 50,
+    collision_box = {{-0.8, -0.8}, {0.8, 0.8}},
+    selection_box = {{-1, -2}, {1, 0.8}},
+    drawing_box_vertical_extension = 1.2,
+    subgroup = "trees",
+    order = "z[wax-o]-0[rush]",
+    impact_category = "tree",
+    autoplace = {probability_expression = 0, tile_restriction = {"wax-o-fertile-soil"}},
+    pictures = table.deepcopy(rush_pictures),
+    agricultural_tower_tint = {primary = {r = 0.45, g = 0.55, b = 0.25, a = 1}, secondary = {r = 0.56, g = 0.61, b = 0.31, a = 1}},
+    map_color = {0.45, 0.55, 0.25},
+    mining_sound = tree and table.deepcopy(tree.mining_sound) or nil,
+    mined_sound = tree and table.deepcopy(tree.mined_sound) or nil,
+  },
+})
