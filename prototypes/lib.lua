@@ -151,6 +151,11 @@ function lib.simple_item(name, subgroup, order, extra)
     stack_size = 100,
   }
   for key, value in pairs(extra or {}) do item[key] = value end
+  -- a seed places a plant of another name: the recycler would then name its
+  -- recycling recipe "entity-name.<seed>", a key that does not exist
+  if item.place_result and item.place_result ~= name and not item.localised_name then
+    item.localised_name = {"item-name." .. name}
+  end
   data:extend({item})
   return item
 end
