@@ -8,6 +8,6 @@ return {
   ["magneta-electromagnetic-inserter-hand-open"] = {width = 20, height = 58, shift = {0.0, 0.0}},
   ["magneta-electromagnetic-inserter-platform"] = {width = 46, height = 52, shift = {0.0, -0.0469}},
   ["magneta-great-pylon"] = {width = 318, height = 312, shift = {2.0, -0.8594}, wires = {{wire = {copper = {0.0, -3.07}, red = {0.38, -2.84}, green = {-0.38, -2.84}}, shadow = {copper = {4.3416, 1.0964}, red = {4.3964, 1.0143}, green = {3.6364, 1.0143}}}, {wire = {copper = {0.0, -3.07}, red = {0.2687, -3.1087}, green = {-0.2687, -2.5713}}, shadow = {copper = {4.3416, 1.0964}, red = {4.2851, 0.7456}, green = {3.7477, 1.283}}}, {wire = {copper = {0.0, -3.07}, red = {0.0, -3.22}, green = {-0.0, -2.46}}, shadow = {copper = {4.3416, 1.0964}, red = {4.0164, 0.6343}, green = {4.0164, 1.3943}}}, {wire = {copper = {0.0, -3.07}, red = {-0.2687, -3.1087}, green = {0.2687, -2.5713}}, shadow = {copper = {4.3416, 1.0964}, red = {3.7477, 0.7456}, green = {4.2851, 1.283}}}}},
-  ["magneta-shielded-chest"] = {width = 124, height = 118, shift = {0.4688, -0.2031}},
-  ["magneta-shielded-crate"] = {width = 114, height = 108, shift = {0.4375, -0.1719}},
+  ["magneta-shielded-chest"] = {width = 90, height = 78, shift = {0.2031, -0.0781}},
+  ["magneta-shielded-crate"] = {width = 84, height = 70, shift = {0.2031, -0.0625}},
 }

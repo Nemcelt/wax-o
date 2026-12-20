@@ -28,7 +28,7 @@ data:extend({
 ---------------------------------------------------------------- belts
 
 local TIERS = {
-  {key = "ceresin", speed = 0.0625, distance = 10},  -- 30 items/s
+  {key = "ceresin", speed = 0.0625, distance = 50},  -- 30 items/s, range of Duo's tier 1
 }
 
 local vanilla_belt = data.raw["transport-belt"]["transport-belt"]

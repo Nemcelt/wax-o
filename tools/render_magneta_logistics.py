@@ -567,12 +567,27 @@ def shielded_chest():
 
 
 CRATES = {"magneta-shielded-crate": shielded_crate, "magneta-shielded-chest": shielded_chest}
+# Depth and height scales of the placed crates (not their icons): the game
+# draws a building's height above its footprint, so a box as deep and tall as
+# a real chest sticks out of its tile at the back. Shallower and lower, the top
+# edge lands about 0.65 tile above the tile centre, close to the vanilla chests.
+CRATE_DEPTH, CRATE_HEIGHT = 0.8, 0.45
+
+
+def squat(depth, height):
+    """Scales the models built so far around the tile centre."""
+    root = c.link(bpy.data.objects.new("squat", None))
+    for obj in list(bpy.context.scene.objects):
+        if obj is not root and obj.parent is None and obj.type not in ("LIGHT", "CAMERA"):
+            obj.parent = root
+    root.scale = (1, depth, height)
 
 
 def job_crates():
     for name, build in CRATES.items():
         scene = fresh()
         build()
+        squat(CRATE_DEPTH, CRATE_HEIGHT)
         ground = projected(3)
         pass_colour(scene, ground, os.path.join(RAW, "crates", name + ".png"), 128)
         pass_shadow(scene, ground, os.path.join(RAW, "crates", name + "-shadow.png"))

@@ -481,6 +481,11 @@ def job_inserter():
 
 # ---------------------------------------------------------------- poles, crate, lantern
 
+# The crate's depth and height scales: its top edge lands about 0.65 tile
+# above the tile centre, close to the vanilla wooden chest (0.57).
+CRATE_DEPTH, CRATE_HEIGHT = 0.8, 0.45
+
+
 def candelabra(arms, height, yaw):
     """Wax column on a brass foot, arms with candles; the wires leave from the arms."""
     brass = c.metal((0.95, 0.75, 0.40), 0.28)
@@ -521,6 +526,18 @@ def job_poles():
             render(os.path.join(RAW, "poles", name, f"dir{i}-shadow.png"), 32)
 
 
+def squat(depth, height):
+    """Scales the models built so far: the game draws a building's height above
+    its footprint, so a box as deep and tall as a real crate sticks out of its
+    tile at the back. A shallower, lower crate keeps its top over its own tile,
+    as the vanilla chests do."""
+    root = c.link(bpy.data.objects.new("squat", None))
+    for obj in list(bpy.context.scene.objects):
+        if obj is not root and obj.parent is None and obj.type not in ("LIGHT", "CAMERA"):
+            obj.parent = root
+    root.scale = (1, depth, height)
+
+
 def job_crate():
     fresh()
     wood = c.plain((0.42, 0.25, 0.12), 0.75, "crate-wood")
@@ -533,6 +550,7 @@ def job_crate():
     bpy.context.object.data.materials.append(seal)
     c.cylinder(0.11, 0.025, (0, 0, 0.66), seal, segments=32)
     c.box((0.04, 0.9, 0.012), (0, 0, 0.66), c.plain((0.85, 0.75, 0.55), 0.8, "string"), bevel=0)
+    squat(CRATE_DEPTH, CRATE_HEIGHT)
     projected(2)
     render(os.path.join(RAW, "crate", "crate.png"), 96)
 
