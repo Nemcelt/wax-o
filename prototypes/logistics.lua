@@ -37,6 +37,12 @@ local vanilla_splitter = data.raw.splitter["splitter"]
 
 local function belt_set(key)
   local set = table.deepcopy(vanilla_belt.belt_animation_set)
+  -- Duo Stars renumbers the pieces of its own belt sheets (*_index, *_index_frozen);
+  -- the Logicire sheet keeps Factorio's default order, so drop those.
+  for key in pairs(set) do
+    if string.find(key, "_index") then set[key] = nil end
+  end
+  set.frozen_patch = nil
   set.animation_set = {
     filename = G .. "belts/wax-o-" .. key .. "-belt.png",
     priority = "extra-high",
