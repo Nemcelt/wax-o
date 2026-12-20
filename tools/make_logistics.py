@@ -117,10 +117,12 @@ def make_undergrounds(tiers):
         if not os.path.isdir(folder):
             continue
         sheet = Image.new("RGBA", (768, 768))
+        # Factorio picks the column of both rows by the side the tunnel is on
+        # (an output belt going north uses the S column), as in vanilla's sheet
+        # where both rows match: the mouth always faces away from the tunnel.
         for col, d in enumerate("NESW"):
-            out_img = opened(os.path.join(folder, f"mouth-{d}.png"))
-            in_img = opened(os.path.join(folder, f"mouth-{opposite[d]}.png"))
-            for row, img in enumerate((out_img, in_img, out_img, in_img)):
+            img = opened(os.path.join(folder, f"mouth-{opposite[d]}.png"))
+            for row in range(4):
                 sheet.alpha_composite(img, (col * 192, row * 192))
         save(sheet, os.path.join(OUT, "undergrounds", f"wax-o-{tier}-belt-underground.png"))
 
