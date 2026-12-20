@@ -17,6 +17,7 @@ data:extend({
   {type = "item-subgroup", name = "wax-o-wicks", group = "wax-o", order = "c"},
   {type = "item-subgroup", name = "wax-o-candles", group = "wax-o", order = "d"},
   {type = "item-subgroup", name = "wax-o-machines", group = "wax-o", order = "e"},
+  {type = "item-subgroup", name = "wax-o-energy", group = "wax-o", order = "e2"},
   {type = "item-subgroup", name = "wax-o-tiles", group = "tiles", order = "z-wax-o"},
   {type = "recipe-category", name = "wax-o-melting"},
   {type = "recipe-category", name = "wax-o-pouring"},

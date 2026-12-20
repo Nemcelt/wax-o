@@ -32,6 +32,7 @@ for i, subgroup in ipairs({"magneta-metallurgy", "magneta-windings", "magneta-ma
                            "magneta-science", "magneta-machines"}) do
   extend_once{type = "item-subgroup", name = subgroup, group = "magneta", order = "m" .. i}
 end
+extend_once{type = "item-subgroup", name = "magneta-energy", group = "magneta", order = "m8"}
 for _, category in pairs({"magneta-induction-smelting", "magneta-separating", "magneta-winding",
                           "magneta-magnetizing", "magneta-ferrofluid-processing"}) do
   extend_once{type = "recipe-category", name = category}
@@ -61,7 +62,7 @@ pack.icon = lib.icon("magneta-compass-pack")
 pack.icon_size = 64
 pack.icons = nil
 pack.pictures = nil
-pack.subgroup = "magneta-science"
+pack.subgroup = "science-pack"
 pack.order = "b[logistic-science-pack]-y[magneta-compass]"
 pack.localised_name = nil
 pack.localised_description = nil
@@ -315,12 +316,12 @@ data:extend({
          results = {item("magneta-ferrofluid-basin", 1)}},
   -- no wood on Magneta: small poles with a mica insulator
   recipe{name = "magneta-small-electric-pole", energy_required = 0.5,
-         subgroup = "energy-pipe-distribution", order = "a[energy]-a[small-electric-pole]-m",
+         subgroup = "magneta-energy", order = "c[small-electric-pole]",
          ingredients = {item("iron-plate", 1), item("copper-plate", 1), item("magneta-mica", 1)},
          results = {item("small-electric-pole", 2)}},
   -- no belts needed: coils drive the lab's turntable
   recipe{name = "magneta-lab", energy_required = 2,
-         subgroup = "production-machine", order = "z[lab]-m",
+         subgroup = "magneta-machines", order = "z[lab]",
          ingredients = {item("electronic-circuit", 10), item("iron-gear-wheel", 10), item("magneta-coil", 2)},
          results = {item("lab", 1)}},
 
