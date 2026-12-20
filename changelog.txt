@@ -1,4 +1,16 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.3
+Date: 2026-12-20
+  Features:
+    - Rushes can be planted on rich loam and farmed by agricultural towers.
+  Changes:
+    - Waxo and Magneta crafts have their own tabs; the Compass and Levitation packs sit with the other science packs.
+    - The Logicire underground belt reaches 50 tiles.
+  Bugfixes:
+    - The Logicire underground exit faces the right way.
+    - Waxo and Magneta crates stand on their tile.
+    - The agricultural tower and rush pole recipes show the right icon.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.2
 Date: 2026-12-20
   Info:
