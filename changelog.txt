@@ -1,4 +1,16 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.2
+Date: 2026-12-20
+  Info:
+    - Requires Duo Stars 0.14.5 (planet names in tooltips).
+  Balancing:
+    - The Duo Relay carries 2 MW at first, 20 MW after first contact, then no limit after the Relay link research. It only sends Magneta's surplus.
+    - Field coils give more power (400 kW at peak, half of it at noon), and Magneta's starting kit has 5 of them.
+  Bugfixes:
+    - Power received through the Duo Relay no longer blinks: it arrives steadily.
+    - Logicire belt curves use the right sprites.
+    - Seed recycling recipes have a name.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.1
 Date: 2026-12-19
   Info:
