@@ -17,7 +17,6 @@ local has_ethanol = data.raw.fluid["wax-o-ethanol"] ~= nil
 
 data:extend({
   {type = "item-subgroup", name = "wax-o-coast", group = "wax-o", order = "a5"},
-  {type = "item-subgroup", name = "wax-o-energy", group = "wax-o", order = "e2"},
   {type = "recipe-category", name = "wax-o-drying"},
   {type = "recipe-category", name = "wax-o-charcoal"},
   {type = "recipe-category", name = "wax-o-transesterification"},

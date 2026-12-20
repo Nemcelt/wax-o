@@ -59,8 +59,8 @@ pack.icon = lib.icon(LEVITATION)
 pack.icon_size = 64
 pack.icons = nil
 pack.pictures = nil
-pack.subgroup = "magneta-science"
-pack.order = "d[levitation-pack]"
+pack.subgroup = "science-pack"
+pack.order = "b[logistic-science-pack]-z[wax-o-workshop]-c[magneta-levitation]"
 pack.localised_name = nil
 pack.localised_description = nil
 data:extend({pack})

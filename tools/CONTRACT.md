@@ -32,7 +32,7 @@ Helpers to use: `prototypes/lib.lua` (`lib.machine`, `lib.layer`, `lib.fluid_box
 - Candles `wax-o-ozokerite-candle`, `wax-o-soy-jar-candle`, `wax-o-rapeseed-pillar-candle`, `wax-o-massage-candle`.
 - Machines `wax-o-melter` (burner, category `wax-o-melting`, fluid out E), `wax-o-pouring-line` (burner, `wax-o-pouring`, fluid in W and N), `wax-o-huller` (`wax-o-hulling`), `wax-o-screw-press` (`wax-o-pressing`), `wax-o-oil-refinery` (`wax-o-oil-refining`), `wax-o-electrolyser` (`wax-o-electrolysis`), `wax-o-hydrogenator` (`wax-o-hydrogenation`), `wax-o-winterisation-tank` (`wax-o-winterisation`). Modules may add recipes to these categories.
 - Technologies `wax-o-fields` (red), `wax-o-oil-refining` (red), `wax-o-hydrogenation` (red+green).
-- Item subgroups `wax-o-raw`, `wax-o-crops`, `wax-o-oils`, `wax-o-chemistry`, `wax-o-wax`, `wax-o-wicks`, `wax-o-candles`, `wax-o-machines`.
+- Item subgroups `wax-o-raw`, `wax-o-crops`, `wax-o-oils`, `wax-o-chemistry`, `wax-o-wax`, `wax-o-wicks`, `wax-o-candles`, `wax-o-machines`, `wax-o-energy` (poles, lanterns, boilers).
 
 ## Names each module provides (others may rely on them)
 

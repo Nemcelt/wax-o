@@ -21,7 +21,8 @@ local sprites = lib.sprites
 local item = lib.item
 
 data:extend({
-  {type = "item-subgroup", name = "magneta-logistics", group = "logistics", order = "c-magneta"},
+  {type = "item-subgroup", name = "magneta-logistics", group = "magneta", order = "m7"},
+  {type = "item-subgroup", name = "magneta-defense", group = "magneta", order = "m9"},
 })
 
 ---------------------------------------------------------------- helpers
@@ -135,14 +136,14 @@ data:extend({coil_pylon, great_pylon, lamp, shielded_crate, shielded_chest, inse
 
 ---------------------------------------------------------------- items
 
-local function placed_item(name, order, source)
+local function placed_item(name, order, source, subgroup)
   local base = data.raw.item[source]
   data:extend({{
     type = "item",
     name = name,
     icon = lib.icon(name),
     icon_size = 64,
-    subgroup = "magneta-logistics",
+    subgroup = subgroup or "magneta-logistics",
     order = order,
     place_result = name,
     stack_size = (base and base.stack_size) or 50,
@@ -151,10 +152,10 @@ end
 placed_item("magneta-shielded-crate", "a", "wooden-chest")
 placed_item("magneta-shielded-chest", "b", "iron-chest")
 placed_item("magneta-electromagnetic-inserter", "c", "inserter")
-placed_item("magneta-coil-pylon", "d", "small-electric-pole")
-placed_item("magneta-great-pylon", "e", "medium-electric-pole")
-placed_item("magneta-aurora-lamp", "f", "small-lamp")
-placed_item("magneta-basalt-wall", "g", "stone-wall")
+placed_item("magneta-coil-pylon", "d", "small-electric-pole", "magneta-energy")
+placed_item("magneta-great-pylon", "e", "medium-electric-pole", "magneta-energy")
+placed_item("magneta-aurora-lamp", "f", "small-lamp", "magneta-energy")
+placed_item("magneta-basalt-wall", "g", "stone-wall", "magneta-defense")
 
 ---------------------------------------------------------------- recipes
 

@@ -22,7 +22,8 @@ end
 
 data:extend({
   {type = "item-subgroup", name = "wax-o-belts", group = "wax-o", order = "z1"},
-  {type = "item-subgroup", name = "wax-o-logistics", group = "logistics", order = "c-wax-o"},
+  {type = "item-subgroup", name = "wax-o-logistics", group = "wax-o", order = "z2"},
+  {type = "item-subgroup", name = "wax-o-defense", group = "wax-o", order = "z3"},
 })
 
 ---------------------------------------------------------------- belts
@@ -259,14 +260,14 @@ end
 
 data:extend({pipe, pipe_to_ground, wall, inserter, small_pole, great_pole, crate, lantern})
 
-local function placed_item(name, order, source, stack)
+local function placed_item(name, order, source, stack, subgroup)
   local base = data.raw.item[source]
   data:extend({{
     type = "item",
     name = name,
     icon = lib.icon(name),
     icon_size = 64,
-    subgroup = "wax-o-logistics",
+    subgroup = subgroup or "wax-o-logistics",
     order = order,
     place_result = name,
     stack_size = stack or (base and base.stack_size) or 50,
@@ -275,11 +276,11 @@ end
 placed_item("wax-o-wax-pipe", "a", "pipe")
 placed_item("wax-o-wax-pipe-to-ground", "b", "pipe-to-ground")
 placed_item("wax-o-wax-inserter", "c", "inserter")
-placed_item("wax-o-candelabra-pole", "d", "small-electric-pole")
-placed_item("wax-o-great-candelabra", "e", "medium-electric-pole")
+placed_item("wax-o-candelabra-pole", "d", "small-electric-pole", nil, "wax-o-energy")
+placed_item("wax-o-great-candelabra", "e", "medium-electric-pole", nil, "wax-o-energy")
 placed_item("wax-o-sealed-crate", "f", "wooden-chest")
-placed_item("wax-o-candle-lantern", "g", "small-lamp")
-placed_item("wax-o-wax-brick-wall", "h", "stone-wall")
+placed_item("wax-o-candle-lantern", "g", "small-lamp", nil, "wax-o-energy")
+placed_item("wax-o-wax-brick-wall", "h", "stone-wall", nil, "wax-o-defense")
 
 local soy = data.raw.item["wax-o-soy-wax"] and "wax-o-soy-wax" or "wax-o-ozokerite"
 local candle = pick("wax-o-ozokerite-candle") or "wax-o-ozokerite"
