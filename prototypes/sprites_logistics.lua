@@ -19,7 +19,7 @@ return {
   ["wax-o-paraffin-belt-splitter-N"] = {width = 154, height = 88, shift = {0.2656, -0.2812}},
   ["wax-o-paraffin-belt-splitter-S"] = {width = 154, height = 88, shift = {0.2656, -0.2812}},
   ["wax-o-paraffin-belt-splitter-W"] = {width = 98, height = 147, shift = {0.5, -0.1016}},
-  ["wax-o-sealed-crate"] = {width = 96, height = 113, shift = {0.25, -0.1172}},
+  ["wax-o-sealed-crate"] = {width = 91, height = 83, shift = {0.1953, -0.0547}},
   ["wax-o-soy-belt-splitter-E"] = {width = 99, height = 147, shift = {0.5078, -0.1016}},
   ["wax-o-soy-belt-splitter-N"] = {width = 154, height = 88, shift = {0.2656, -0.2812}},
   ["wax-o-soy-belt-splitter-S"] = {width = 154, height = 88, shift = {0.2656, -0.2812}},
