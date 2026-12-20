@@ -17,7 +17,7 @@ local function icon_of(name) return {icon = lib.icon(name), icon_size = 64} end
 
 local recipes = {
   -- tools of the trade
-  recipe{name = "wax-o-agricultural-tower", energy_required = 10, icons = {{icon = "__space-age__/graphics/icons/agricultural-tower.png", icon_size = 64}},
+  recipe{name = "wax-o-agricultural-tower", energy_required = 10,
          subgroup = "wax-o-machines", order = "c0",
          ingredients = {item("steel-plate", 10), item("electronic-circuit", 3), item("wax-o-oilcake", 20), item("stone-brick", 10)},
          results = {item("agricultural-tower", 1)}},

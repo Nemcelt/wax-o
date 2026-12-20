@@ -55,8 +55,6 @@ data:extend({
   -- No trees on Wax-O: small poles are made with rushes instead of wood.
   recipe{
     name = "wax-o-rush-pole",
-    icon = "__base__/graphics/icons/small-electric-pole.png",
-    icon_size = 64,
     subgroup = "energy-pipe-distribution",
     order = "a[energy]-a[small-electric-pole]-w",
     energy_required = 0.5,
