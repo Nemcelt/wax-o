@@ -9,7 +9,7 @@
 --   * Power: a hidden electric energy interface under each Relay. Magneta's
 --     draws from its grid, Wax-O's gives it back to its grid; the
 --     script moves the energy with 20 % loss, capped by the "Relay link"
---     research (wax-o-twin-relay-link-1..3).
+--     research (wax-o-twin-relay-link-1, which lifts the cap).
 local lib = require("prototypes.lib")
 local G = lib.G
 
@@ -146,10 +146,11 @@ data:extend({
   relay,
   skin("wax-o-twin-relay-wax-o"),
   skin("wax-o-twin-relay-magneta"),
-  -- Magneta: an ordinary consumer of its grid (accumulators can feed it at night)
-  power("wax-o-twin-relay-power-in", "secondary-input", "25MW", "0W"),
+  -- Magneta: takes only what Magneta's own buildings leave (like an accumulator
+  -- charging), so Waxo never browns Magneta out; flow limits set by scripts/twin.lua
+  power("wax-o-twin-relay-power-in", "tertiary", "100MW", "0W"),
   -- Wax-O: feeds its grid like a generator
-  power("wax-o-twin-relay-power-out", "secondary-output", "0W", "25MW"),
+  power("wax-o-twin-relay-power-out", "secondary-output", "0W", "100MW"),
 })
 
 -- ---------------------------------------------------------------- "Relay link" research
@@ -164,12 +165,11 @@ for _, tech in pairs({"wax-o-candle-science", "magneta-compass-science"}) do
   if data.raw.technology[tech] then table.insert(first_prerequisites, tech) end
 end
 -- wax-o-twin-first-contact (exchange module, loaded after this one) is added
--- as a prerequisite of level 1 in prototypes/twin_updates.lua.
+-- as a prerequisite in prototypes/twin_updates.lua.
 
+-- one level only: it lifts the Relay's cap (scripts/twin.lua)
 local LINKS = {
-  {count = 100, time = 30, power = 3},
-  {count = 250, time = 30, power = 8},
-  {count = 500, time = 45, power = 20},
+  {count = 250, time = 30},
 }
 for level, spec in pairs(LINKS) do
   data:extend({{
@@ -177,7 +177,7 @@ for level, spec in pairs(LINKS) do
     name = "wax-o-twin-relay-link-" .. level,
     icon = G .. "technology/wax-o-twin-relay-link.png",
     icon_size = 256,
-    effects = {{type = "nothing", effect_description = {"wax-o-twin.relay-link-effect", tostring(spec.power)}}},
+    effects = {{type = "nothing", effect_description = {"wax-o-twin.relay-link-effect"}}},
     prerequisites = level == 1 and first_prerequisites or {"wax-o-twin-relay-link-" .. (level - 1)},
     unit = {count = spec.count, time = spec.time, ingredients = table.deepcopy(packs)},
     upgrade = level > 1,

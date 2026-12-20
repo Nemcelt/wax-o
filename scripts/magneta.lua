@@ -11,8 +11,8 @@
 local M = {}
 
 local COIL = "magneta-field-coil"
-local PEAK = 240000          -- W at full aurora, without a great storm (1.5x in a great storm: 360 kW)
-local CALM = 0.35            -- share of PEAK at noon
+local PEAK = 400000          -- W at full aurora, without a great storm (1.5x in a great storm: 600 kW)
+local CALM = 0.5             -- share of PEAK at noon
 local STORM_BOOST = 0.5
 local STORM_WINDOW = 5 * 3600  -- ticks: one chance of a great storm per window
 local STORM_ODDS = 4           -- 1 window in 4

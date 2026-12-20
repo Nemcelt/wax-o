@@ -79,7 +79,7 @@ Magneta a son propre jeu de logistique (module `magneta_logistics`) : pylônes �
 
 - **La recherche est commune et ne fait qu'une chose à la fois.** L'acte I s'appuie donc surtout sur des **recherches à déclencheur** (faire quelque chose débloque la suite), qui avancent en parallèle sur les deux planètes, et sur peu de recherches de labo.
 - **Jalons du duo** : quelques recherches demandent rouge + pack bougie + pack boussole. Il faut s'envoyer des packs par le Relais pour les faire. Elles ouvrent la seconde moitié de chaque planète.
-  1. **Premier contact** : la ligne de courant du Relais passe de 400 kW à 1 MW.
+  1. **Premier contact** : Waxo reçoit 20 MW par le Relais au lieu de 2 MW.
   2. **Échange régulier** : les machines électriques de Waxo, les recettes « nobles » de Magneta (avec les objets de Waxo).
   3. **Grand départ** : les navettes. Chaque navette demande une pièce de l'autre planète ; on part ensemble.
 - Celui qui est en avance n'attend pas les bras croisés : chaque planète a du contenu qui ne dépend pas de l'autre (déco, optimisation, réserves pour l'autre).
@@ -90,7 +90,7 @@ Décidé le 4 novembre 2026. Les deux planètes avancent à peu près au même r
 
 - **Magneta envoie plus qu'elle ne reçoit.** Waxo envoie 5 sortes d'objets (fil de coton, papier paraffiné, cartouches, graisse, carburant de navette) ; Magneta en envoie 7 (moteurs, aimants, thermostats, bobines, condensateurs, boussoles) en plus du courant, et pour plus de bâtiments de Waxo.
 - **Magneta nourrit deux bases** : tout le courant de Waxo vient de ses bobines de champ, avec 20 % de pertes, et la production baisse le jour (orages plus faibles). Il faut prévoir des accumulateurs.
-- **Ligne de courant dès le départ** : le Relais porte 400 kW avant le premier jalon, assez pour les premiers champs de Waxo (ouverts sans attendre le jalon), puis 1, 3, 8 et 20 MW.
+- **Ligne de courant dès le départ** : Waxo reçoit 2 MW avant le premier jalon (relevé le 20/12/2026 : 320 kW étaient trop justes), puis 20 MW, puis plus de limite avec l'unique « Lien du Relais » (décidé le 20/12/2026). Le Relais ne prend que le surplus de Magneta (priorité d'accumulateur), à débit régulier.
 - **Le pack rouge attend la première coulée de Waxo** (10 bougies). Magneta a de quoi faire en attendant : ses quatre premières recherches à déclencheur (pierre d'aimant, bobine de champ, fonte de la magnétite, bobinage) et la mise en place du courant pour les deux planètes.
 - À venir : les ennemis de Magneta (rampants de limaille) seront plus durs que les frelons et papillons de Waxo.
 
@@ -136,7 +136,7 @@ Modules (même système que `tools/CONTRACT.md`) : `magneta` (planète et chaîn
 - Relais : `wax-o-twin-relay` (5×5), le seul `linked-container`, posé sur les deux planètes (Factorio ne partage un inventaire qu'entre entités du même nom) ; `wax-o-twin-relay-wax-o` et `wax-o-twin-relay-magneta` sont ses deux habillages, dessinés par-dessus. Tout ce qui remplit ou lit le Relais vise `wax-o-twin-relay`.
 - Objets Magneta : `magneta-magnetite`, `magneta-monazite`, `magneta-mica`, `magneta-ferrite-powder`, `magneta-mica-tape`, `magneta-insulated-wire`, `magneta-coil`, `magneta-ferrite-magnet`, `magneta-rare-earth-oxide`, `magneta-neodymium-magnet`, `magneta-electromagnet`, `magneta-electric-motor`, `magneta-capacitor`, `magneta-thermostat`, `magneta-compass`, `magneta-compass-pack` ; fluide `magneta-ferrofluid`.
 - Objets d'export de Waxo (créés par `exchange`) : `wax-o-paraffin-paper`, `wax-o-wax-cartridge`, `wax-o-wax-grease`.
-- Recherches : `magneta-compass-science` ; jalons `wax-o-twin-first-contact`, `wax-o-twin-exchange`, `wax-o-twin-noble-recipes`, `wax-o-twin-departure` ; « Lien du Relais » `wax-o-twin-relay-link-1..3`.
+- Recherches : `magneta-compass-science` ; jalons `wax-o-twin-first-contact`, `wax-o-twin-exchange`, `wax-o-twin-noble-recipes`, `wax-o-twin-departure` ; « Lien du Relais » `wax-o-twin-relay-link-1` (un seul niveau, retire la limite).
 - Graphismes : `graphics/entity/<entité>/`, `graphics/icons/<nom>.png`, `graphics/technology/<recherche>.png`, `graphics/terrain/magneta/`, `graphics/planets/magneta.png` et `starmap-magneta.png`.
 
 ## Niveaux des bâtiments

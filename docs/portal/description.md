@@ -42,7 +42,7 @@ A huge magnetic field: an aurora shines day and night over black sand dunes and 
 
 ## The Duo Relay
 
-One shared chest on each planet, next to the landing site. It also carries Magneta's power to Waxo: 400 kW from the start, up to 20 MW with the **Relay link** research.
+One shared chest on each planet, next to the landing site. It also carries Magneta's power to Waxo: Waxo receives 2 MW from the start, 20 MW after first contact, then no limit with the **Relay link** research.
 
 ## The journey
 

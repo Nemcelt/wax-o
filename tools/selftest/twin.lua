@@ -19,9 +19,8 @@ T.on_init = function(check)
                         "wax-o-twin-relay-power-in", "wax-o-twin-relay-power-out"}) do
     check(prototypes.entity[name] ~= nil, "twin prototype: " .. name)
   end
-  for i = 1, 3 do
-    check(prototypes.technology["wax-o-twin-relay-link-" .. i] ~= nil, "technology wax-o-twin-relay-link-" .. i)
-  end
+  check(prototypes.technology["wax-o-twin-relay-link-1"] ~= nil, "technology wax-o-twin-relay-link-1")
+  check(prototypes.technology["wax-o-twin-relay-link-2"] == nil, "a single Relay link research")
   local relay = prototypes.entity["wax-o-twin-relay"]
   check(relay and not relay.mineable_properties.minable, "the Relay cannot be mined")
   check(relay and relay.get_inventory_size(defines.inventory.chest) == 100, "the Relay has 100 slots")
@@ -76,6 +75,9 @@ T.on_init = function(check)
       interface.electric_buffer_size = 1e9
       interface.power_usage = 0
       if surface.name == "magneta" then
+        -- a real producer, like the field coils (the vanilla interface is an
+        -- accumulator, and the Relay only takes a producer's surplus)
+        interface.electric_interface_mode = defines.electric_interface_mode.primary_output
         interface.power_production = 50e6 / 60
         interface.energy = 1e9
       else
@@ -87,10 +89,43 @@ T.on_init = function(check)
   end
 end
 
+-- Steady power: from tick 200 to 400 the Relay is held at 2 MW received and
+-- Waxo asks for far more. Waxo must then get about 2 MW every tick, never
+-- nothing (the blinking of 0.5.1: a burst every 10 ticks, then nothing).
+local STEADY_FROM, STEADY_TO, STEADY_CAP = 200, 400, 2e6 / 0.8
+T.every_tick = function(tick)
+  local test = storage.twin_test
+  local sink = test and test["wax-o"]
+  if not (sink and sink.valid and remote.interfaces["wax-o"]) then return end
+  if tick == STEADY_FROM then
+    remote.call("wax-o", "twin_set_power_cap", STEADY_CAP)
+    sink.electric_interface_mode = defines.electric_interface_mode.primary_input
+    sink.energy = 0
+    test.steady = {ticks = 0, empty = 0, total = 0, last = 0}
+  elseif test.steady and tick > STEADY_FROM and tick <= STEADY_TO then
+    local got = sink.energy - test.steady.last
+    test.steady.last = sink.energy
+    if tick > STEADY_FROM + 30 then  -- let the buffers settle
+      test.steady.ticks = test.steady.ticks + 1
+      test.steady.total = test.steady.total + got
+      if got < STEADY_CAP * 0.8 / 60 * 0.5 then test.steady.empty = test.steady.empty + 1 end
+    end
+    if tick == STEADY_TO then
+      remote.call("wax-o", "twin_set_power_cap", nil)
+      sink.electric_interface_mode = defines.electric_interface_mode.tertiary_input_output
+    end
+  end
+end
+
 T.on_tick = function(check)
   if not game.planets["magneta"] then return end
+  local steady = storage.twin_test and storage.twin_test.steady
+  check(steady and steady.ticks > 100 and steady.empty == 0, "Waxo's power is steady, never 0 between two ticks",
+        steady and string.format("%d of %d ticks without power", steady.empty, steady.ticks) or "-")
+  local average = steady and steady.ticks > 0 and steady.total / steady.ticks * 60 or 0
+  check(math.abs(average - 2e6) < 0.1e6, "and Waxo gets the 2 MW it is promised", string.format("%.2f MW", average / 1e6))
   local power = remote.call("wax-o", "twin_power")
-  check(power.cap == 20e6, "Relay link 3: 20 MW", tostring(power.cap))
+  check(power.cap * 0.8 >= 1e9, "Relay link: no limit", tostring(power.cap))
   check(power.drawn > 0, "the Relay draws power on Magneta", string.format("%.0f W", power.drawn))
   check(power.flow > 0 and power.flow <= power.drawn * 0.8 + 1, "Wax-O receives it, 20 % lost", string.format("%.0f W", power.flow))
   local sink = storage.twin_test and storage.twin_test["wax-o"]

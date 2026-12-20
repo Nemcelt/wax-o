@@ -23,13 +23,17 @@ local SKIN = {["wax-o"] = "wax-o-twin-relay-wax-o", magneta = "wax-o-twin-relay-
 local POWER = {["wax-o"] = "wax-o-twin-relay-power-out", magneta = "wax-o-twin-relay-power-in"}
 local LINK_ID = 1
 
-local PERIOD = 10                     -- ticks between two power transfers
+local PERIOD = 10                     -- ticks between two panel refreshes
 local EFFICIENCY = 0.8                -- 20 % lost on the way
 local FIRST_CONTACT = "wax-o-twin-first-contact"
--- W carried by the Relay: a thin line from the start (enough for Waxo's first
--- fields), then first contact, then Relay link 1, 2, 3
-local START_CAP = 400e3
-local CAPS = {1e6, 3e6, 8e6, 20e6}
+-- W carried by the Relay, set from what Waxo receives after the loss:
+-- 2 MW from the start, 20 MW after first contact, then no limit with the
+-- "Relay link" research (all of Magneta's surplus, less the loss). "No limit"
+-- is a cap no Magneta reaches; Waxo's buffer holds two ticks of it at most.
+local START_CAP = 2e6 / EFFICIENCY
+local UNLIMITED = 1e9 / EFFICIENCY
+local CAPS = {20e6 / EFFICIENCY, UNLIMITED}
+local LINK = "wax-o-twin-relay-link-1"
 
 local CHOICE = "wax-o-twin-choice"
 local SWITCH = "wax_o_twin_switch"
@@ -49,7 +53,7 @@ local KITS = {
     ["wax-o-sealed-crate"] = 2,
   },
   magneta = {
-    ["magneta-field-coil"] = 3,
+    ["magneta-field-coil"] = 5,
     ["magneta-induction-furnace"] = 1,
     ["small-electric-pole"] = 10,
     ["electric-mining-drill"] = 1,
@@ -227,11 +231,7 @@ local function power_cap(force)
   local override = state().cap_override
   if override then return override end
   if force.technologies[FIRST_CONTACT] and not researched(force, FIRST_CONTACT) then return START_CAP end
-  local level = 0
-  for i = 1, 3 do
-    if researched(force, "wax-o-twin-relay-link-" .. i) then level = i else break end
-  end
-  return CAPS[level + 1]
+  return researched(force, LINK) and CAPS[2] or CAPS[1]
 end
 
 local function tick_power()
@@ -243,12 +243,19 @@ local function tick_power()
     return
   end
   local cap = power_cap(from.force)
-  local window = cap * PERIOD / 60   -- J per transfer
+  local window = cap / 60   -- J per transfer (one every tick)
   if cap ~= root.cap then
     root.cap = cap
     from.electric_buffer_size = math.max(window, 1)
     to.electric_buffer_size = math.max(2 * window * EFFICIENCY, 1)
   end
+  -- Steady flow on both sides: Magneta's side fills at the Relay's rate, and
+  -- Waxo's side gives at most that rate (less the loss) each tick. Without
+  -- these limits Waxo's buffer emptied in one tick after each transfer and its
+  -- grid blinked between full power and none. Set every time (cheap) so old
+  -- saves and replaced interfaces get them too.
+  from.input_flow_limit = cap / 60
+  to.output_flow_limit = cap * EFFICIENCY / 60
   local moved = 0
   if cap > 0 then
     -- never take more than Wax-O's buffer can hold: what Wax-O does not use stays on Magneta
@@ -259,7 +266,7 @@ local function tick_power()
       to.energy = to.energy + moved * EFFICIENCY
     end
   end
-  root.drawn = root.drawn * 0.7 + moved * (60 / PERIOD) * 0.3
+  root.drawn = root.drawn * 0.95 + moved * 60 * 0.05
   root.flow = root.drawn * EFFICIENCY
 end
 
@@ -269,6 +276,10 @@ local function power_caption(planet)
   local root = state()
   local cap = math.max(root.cap or 0, 0)
   if cap <= 0 then return {"wax-o-twin.power-locked"} end
+  if cap >= UNLIMITED then
+    if planet == "magneta" then return {"wax-o-twin.power-sent-free", watts(root.drawn)} end
+    return {"wax-o-twin.power-received-free", watts(root.flow)}
+  end
   if planet == "magneta" then return {"wax-o-twin.power-sent", watts(root.drawn), watts(cap)} end
   return {"wax-o-twin.power-received", watts(root.flow), watts(cap * EFFICIENCY)}
 end
@@ -696,15 +707,20 @@ M.events = {
     if whose and twins() and not event.by_script then event.research.force.print({"wax-o-twin.research-done-" .. whose, name}) end
     if twins() and (name == FIRST_CONTACT or string.find(name, "^wax%-o%-twin%-relay%-link%-")) then
       state().cap = -1
-      event.research.force.print({"wax-o-twin.power-now", watts(power_cap(event.research.force) * EFFICIENCY)})
+      local cap = power_cap(event.research.force)
+      if cap >= UNLIMITED then
+        event.research.force.print({"wax-o-twin.power-now-free"})
+      else
+        event.research.force.print({"wax-o-twin.power-now", watts(cap * EFFICIENCY)})
+      end
     end
   end,
 }
 
 M.on_nth_tick = {
+  [1] = function() tick_power() end,
   [PERIOD] = function()
     process_new()
-    tick_power()
     refresh_panels()
   end,
   [600] = function()

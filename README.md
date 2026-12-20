@@ -51,7 +51,7 @@ A huge magnetic field: a green and violet aurora shines day and night over dunes
 
 ## The Duo Relay
 
-One shared chest on each planet, next to the landing site: what one player puts in, the other takes out. It also carries Magneta's power to Waxo (with 20 % loss): 400 kW from the start, then up to 20 MW with first contact and the **Relay link** research. Fluids do not pass: put them in barrels or cartridges.
+One shared chest on each planet, next to the landing site: what one player puts in, the other takes out. It also carries Magneta's power to Waxo (with 20 % loss): Waxo receives 2 MW from the start, 20 MW after first contact, then no limit with the **Relay link** research. The Relay only takes the power Magneta does not use. Fluids do not pass: put them in barrels or cartridges.
 
 ## The journey
 

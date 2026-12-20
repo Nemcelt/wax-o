@@ -13,8 +13,8 @@ local M = {}
 local RETURNS = {"planet-discovery-wax-o", "planet-discovery-magneta"}
 local DEPARTURE = "wax-o-twin-departure"
 local FIRST_CONTACT = "wax-o-twin-first-contact"
-local LINKS = {"wax-o-twin-relay-link-1", "wax-o-twin-relay-link-2", "wax-o-twin-relay-link-3"}
-local LINK_CAPS = {1e6, 3e6, 8e6, 20e6}   -- same as scripts/twin.lua
+local LINKS = {"wax-o-twin-relay-link-1"}
+local LINK_CAPS = {20e6 / 0.8, 1e9 / 0.8}   -- same as scripts/twin.lua
 
 -- A few useful items per act and home planet (only those that exist).
 local GIFTS = {

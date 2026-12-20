@@ -308,6 +308,15 @@ script.on_event(defines.events.on_tick, function()
     storage.shot = true
     screenshots()
   end
+  if storage.start and not storage.done then
+    -- modules that measure something over time
+    for name, module in pairs(active_modules()) do
+      if module.every_tick then
+        local ok, err = pcall(module.every_tick, game.tick - storage.start)
+        if not ok then check(false, "module tick " .. name, tostring(err)) end
+      end
+    end
+  end
   if not storage.start or storage.done or game.tick < storage.start + 580 then return end
   storage.done = true
   -- modules check their results once, at the end of the run

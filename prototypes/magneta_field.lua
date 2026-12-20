@@ -12,7 +12,7 @@
 --     Duo Stars' tier-5 control boards.
 --   Levitation pack: a levitron, a spinning top floating over a magnet base.
 -- Both machines draw megawatts: Magneta must plan its grid (a field coil gives
--- at most 360 kW).
+-- at most 600 kW).
 -- The gate magneta-field-mastery (prototypes/world.lua) is reworked in
 -- prototypes/magneta_field_updates.lua.
 local lib = require("prototypes.lib")

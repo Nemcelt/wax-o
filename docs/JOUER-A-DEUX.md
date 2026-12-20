@@ -89,7 +89,7 @@ On partage **une seule recherche** pour les deux planètes, et elle ne fait qu'u
 - Il y a un Relais sur chaque planète, près du point d'arrivée. Les deux partagent **le même coffre** : ce que l'un dépose, l'autre le prend aussitôt.
 - Mettez des **filtres** sur les cases pour garder de la place à chaque objet. Les bras peuvent remplir et vider le Relais.
 - Les fluides ne passent pas : mettez-les en barils, ou la cire en cartouches.
-- Le Relais porte aussi le **courant**, dans un seul sens : de Magneta vers Waxo, avec 20 % de pertes. **400 kW** au début, **1 MW** après le jalon « Premier contact », puis **3, 8 et 20 MW** avec les recherches « Lien du Relais ».
+- Le Relais porte aussi le **courant**, dans un seul sens : de Magneta vers Waxo, avec 20 % de pertes. Waxo reçoit **2 MW** au début, **20 MW** après le jalon « Premier contact », puis **plus de limite** avec la recherche « Lien du Relais ». Le Relais ne prend que le courant dont Magneta n'a pas besoin.
 - Ouvrez le Relais pour voir combien de courant passe.
 - Waxo envoie du fil de coton, du papier paraffiné, des cartouches, de la graisse et plus tard le carburant de navette. Magneta envoie des moteurs, des aimants, des thermostats, des bobines, des condensateurs et des boussoles.
 - Il manque une pièce de l'autre ? Presque tout a une **version locale**, plus chère et plus lente. Seuls les jalons du duo et les navettes demandent vraiment l'autre planète : on part ensemble.

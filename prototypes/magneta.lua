@@ -235,7 +235,7 @@ machine{name = "magneta-ferrofluid-basin", size = 3, order = "f[ferrofluid-basin
 -- magnetic storms (the aurora follows Magneta's day and night, with now and
 -- then a great storm), and is zero anywhere but on Magneta. The prototype
 -- produces nothing by itself, so a coil never works without the script.
-local FIELD_COIL_PEAK = "360kW"
+local FIELD_COIL_PEAK = "600kW"
 data:extend({
   {
     type = "electric-energy-interface",
