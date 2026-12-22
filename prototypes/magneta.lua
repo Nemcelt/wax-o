@@ -393,6 +393,12 @@ data:extend({
   recipe{name = "magneta-ferrofluid-ferrite", categories = {"magneta-ferrofluid-processing"}, energy_required = 5,
          subgroup = "magneta-metallurgy", order = "a[ferrite-powder]-c",
          ingredients = {fluid("magneta-ferrofluid", 50)}, results = {item("magneta-ferrite-powder", 6)}},
+  -- iron without ore: the magnets gather the magnetite, their field melts it.
+  -- A little slower than the induction furnace, and no ferrite powder left over.
+  -- auto_recycle: iron plates keep the recycling Duo Stars gives them.
+  recipe{name = "magneta-ferrofluid-iron-plate", categories = {"magneta-ferrofluid-processing"}, energy_required = 10,
+         subgroup = "magneta-metallurgy", order = "0[iron]-b", allow_productivity = true, auto_recycle = false,
+         ingredients = {fluid("magneta-ferrofluid", 50)}, results = {item("iron-plate", 5)}},
   -- a ring of ferrofluid held by the magnet seals the shaft and wears nothing
   recipe{name = "magneta-ferrofluid-motor", categories = {"magneta-ferrofluid-processing"}, energy_required = 5,
          subgroup = "magneta-parts", order = "b[motor]-b",
@@ -410,6 +416,7 @@ data:extend({
 -- Recipes named differently from their product keep their own name.
 for _, name in pairs({"magneta-small-electric-pole", "magneta-lab", "magneta-iron-plate", "magneta-roast-ferrite",
                       "magneta-sort-black-sand", "magneta-separate-monazite", "magneta-ferrofluid-ferrite",
+                      "magneta-ferrofluid-iron-plate",
                       "magneta-ferrofluid-motor", "magneta-neodymium-motor"}) do
   data.raw.recipe[name].localised_name = {"recipe-name." .. name}
 end
@@ -475,6 +482,6 @@ tech("magneta-motors", "magneta-electric-motor", {"magneta-compass-science"},
 tech("magneta-separation", "magneta-magnetic-separator", {"magneta-motors"},
   {"magneta-magnetic-separator", "magneta-sort-black-sand"}, 75, 15)
 tech("magneta-ferrofluid", "magneta-ferrofluid-basin", {"magneta-motors", "steam-power"},
-  {"magneta-ferrofluid-basin", "magneta-ferrofluid-ferrite", "magneta-ferrofluid-motor"}, 100, 20)
+  {"magneta-ferrofluid-basin", "magneta-ferrofluid-ferrite", "magneta-ferrofluid-iron-plate", "magneta-ferrofluid-motor"}, 100, 20)
 tech("magneta-rare-earths", "magneta-neodymium-magnet", {"magneta-separation"},
   {"magneta-separate-monazite", "magneta-neodymium-magnet", "magneta-neodymium-motor"}, 150, 30)

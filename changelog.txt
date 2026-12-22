@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.4
+Date: 2026-12-22
+  Features:
+    - The ferrofluid basin makes iron plates from ferrofluid.
+  Changes:
+    - When Magneta has no surplus left, the Duo Relay draws on the flywheels of its network to power Waxo.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.3
 Date: 2026-12-20
   Features:

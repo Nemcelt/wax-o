@@ -25,6 +25,7 @@ local LINK_ID = 1
 
 local PERIOD = 10                     -- ticks between two panel refreshes
 local EFFICIENCY = 0.8                -- 20 % lost on the way
+local STORES_PERIOD = 300             -- ticks between two searches for Magneta's flywheels
 local FIRST_CONTACT = "wax-o-twin-first-contact"
 -- W carried by the Relay, set from what Waxo receives after the loss:
 -- 2 MW from the start, 20 MW after first contact, then no limit with the
@@ -234,6 +235,54 @@ local function power_cap(force)
   return researched(force, LINK) and CAPS[2] or CAPS[1]
 end
 
+--- What is stored on Magneta (flywheels, accumulators) on the Relay's own
+--- network. Looked up again every few seconds, only while Waxo is short.
+local function relay_stores(root, from)
+  local network = from.electric_network_id
+  local stores = root.stores
+  if not (stores and stores.network == network and game.tick - stores.tick < STORES_PERIOD) then
+    stores = {network = network, tick = game.tick, list = {}}
+    if network then
+      for _, entity in pairs(from.surface.find_entities_filtered{type = "accumulator", force = from.force}) do
+        if entity.electric_network_id == network then
+          table.insert(stores.list, {entity = entity, limit = entity.get_electric_output_flow_limit(entity.quality) or 0})
+        end
+      end
+    end
+    root.stores = stores
+  end
+  return stores.list
+end
+
+--- Takes up to `wanted` J from what Magneta stored, and returns what it got.
+--- The game never lets an accumulator feed the Relay's intake (it charges like
+--- an accumulator itself), so the script does it: each one gives in proportion
+--- to what it can, and never more than its output limit in a tick, counting
+--- what it already gives to Magneta. No reserve is kept (owner's choice).
+local function draw_stores(root, from, wanted)
+  local list, offered = relay_stores(root, from), 0
+  local tick = game.tick
+  for _, store in pairs(list) do
+    store.offer = 0
+    if store.entity.valid then
+      local energy = store.entity.energy
+      local given = store.seen == tick - 1 and math.max(0, store.left - energy) or 0
+      store.offer = math.max(0, math.min(energy, store.limit - given))
+      store.left, store.seen = energy, tick
+      offered = offered + store.offer
+    end
+  end
+  if offered <= 0 then return 0 end
+  local share = math.min(1, wanted / offered)
+  for _, store in pairs(list) do
+    if store.offer > 0 then
+      store.left = store.left - store.offer * share
+      store.entity.energy = store.left
+    end
+  end
+  return offered * share
+end
+
 local function tick_power()
   local root = state()
   local source, sink = root.relays.magneta, root.relays["wax-o"]
@@ -260,9 +309,12 @@ local function tick_power()
   if cap > 0 then
     -- never take more than Wax-O's buffer can hold: what Wax-O does not use stays on Magneta
     local room = (to.electric_buffer_size - to.energy) / EFFICIENCY
-    moved = math.max(0, math.min(from.energy, window, room))
+    local wanted = math.max(0, math.min(window, room))
+    moved = math.min(from.energy, wanted)
+    if moved > 0 then from.energy = from.energy - moved end
+    -- the surplus is not enough: the rest comes from Magneta's flywheels
+    if moved < wanted then moved = moved + draw_stores(root, from, wanted - moved) end
     if moved > 0 then
-      from.energy = from.energy - moved
       to.energy = to.energy + moved * EFFICIENCY
     end
   end

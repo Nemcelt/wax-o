@@ -43,7 +43,7 @@ La **bobine de champ** (`magneta-field-coil`, 3×3) produit de l'électricité �
 2. Sable noir → **séparateur magnétique à tambour** (`magneta-magnetic-separator`) → magnétite, monazite.
 3. Cuivre → fil → **bobineuse** (`magneta-coil-winder`) : fil isolé (`magneta-insulated-wire`), bobines (`magneta-coil`).
 4. Poudre de ferrite → **aimanteur** (`magneta-magnetizer`) → aimant de ferrite (`magneta-ferrite-magnet`) ; plus tard monazite → oxyde de terres rares → aimant au néodyme (`magneta-neodymium-magnet`).
-5. Ferrofluide → **bassin de ferrofluide** (`magneta-ferrofluid-basin`, ses pointes se dressent quand il travaille) : joints, amortisseurs, refroidissement.
+5. Ferrofluide → **bassin de ferrofluide** (`magneta-ferrofluid-basin`, ses pointes se dressent quand il travaille) : poudre de ferrite, plaques de fer sans minerai (50 ferrofluide → 5 plaques en 10 s, `magneta-ferrofluid-iron-plate`), joints, amortisseurs, refroidissement.
 6. Pièces : électroaimant (`magneta-electromagnet`), moteur électrique (`magneta-electric-motor`), condensateur (`magneta-capacitor`), thermostat (`magneta-thermostat`), boussole (`magneta-compass`).
 7. Science : **pack boussole** (`magneta-compass-pack`), une aiguille aimantée sur pivot. Les recherches de Magneta utilisent rouge + pack boussole, comme celles de Waxo utilisent rouge + pack bougie.
 
@@ -90,7 +90,7 @@ Décidé le 4 novembre 2026. Les deux planètes avancent à peu près au même r
 
 - **Magneta envoie plus qu'elle ne reçoit.** Waxo envoie 5 sortes d'objets (fil de coton, papier paraffiné, cartouches, graisse, carburant de navette) ; Magneta en envoie 7 (moteurs, aimants, thermostats, bobines, condensateurs, boussoles) en plus du courant, et pour plus de bâtiments de Waxo.
 - **Magneta nourrit deux bases** : tout le courant de Waxo vient de ses bobines de champ, avec 20 % de pertes, et la production baisse le jour (orages plus faibles). Il faut prévoir des accumulateurs.
-- **Ligne de courant dès le départ** : Waxo reçoit 2 MW avant le premier jalon (relevé le 20/12/2026 : 320 kW étaient trop justes), puis 20 MW, puis plus de limite avec l'unique « Lien du Relais » (décidé le 20/12/2026). Le Relais ne prend que le surplus de Magneta (priorité d'accumulateur), à débit régulier.
+- **Ligne de courant dès le départ** : Waxo reçoit 2 MW avant le premier jalon (relevé le 20/12/2026 : 320 kW étaient trop justes), puis 20 MW, puis plus de limite avec l'unique « Lien du Relais » (décidé le 20/12/2026). Le Relais ne prend que le surplus de Magneta (priorité d'accumulateur), à débit régulier ; si ce surplus ne suffit pas, il puise dans les volants d'inertie et accumulateurs de son réseau, sans réserve (décidé le 22/12/2026).
 - **Le pack rouge attend la première coulée de Waxo** (10 bougies). Magneta a de quoi faire en attendant : ses quatre premières recherches à déclencheur (pierre d'aimant, bobine de champ, fonte de la magnétite, bobinage) et la mise en place du courant pour les deux planètes.
 - À venir : les ennemis de Magneta (rampants de limaille) seront plus durs que les frelons et papillons de Waxo.
 

@@ -117,8 +117,58 @@ T.every_tick = function(tick)
   end
 end
 
+-- Stored power: from tick 410 to 540 Magneta makes nothing and has two full
+-- flywheels (400 kW each) by its Relay. Waxo must get their 800 kW, less the loss.
+local STORED_FROM, STORED_TO, FLYWHEELS_W = 410, 540, 800e3
+local steady_tick = T.every_tick
+T.every_tick = function(tick)
+  steady_tick(tick)
+  local test = storage.twin_test
+  local sink, source = test and test["wax-o"], test and test["magneta"]
+  if not (sink and sink.valid and source and source.valid and remote.interfaces["wax-o"]) then return end
+  if tick == STORED_FROM then
+    remote.call("wax-o", "twin_set_power_cap", STEADY_CAP)
+    test.production = source.power_production
+    source.power_production, source.energy = 0, 0
+    sink.electric_interface_mode = defines.electric_interface_mode.primary_input
+    test.flywheels = {}
+    local p = remote.call("wax-o", "twin_relays").magneta.position
+    for _, dy in pairs({-2.5, 2.5}) do
+      local flywheel = source.surface.create_entity{name = "magneta-flywheel", position = {p.x + 3.5, p.y + dy}, force = "player"}
+      flywheel.energy = 8e6
+      table.insert(test.flywheels, flywheel)
+    end
+  elseif test.flywheels and tick == STORED_FROM + 30 then  -- let the buffers settle
+    test.stored = {ticks = 0, empty = 0, start = sink.energy, last = sink.energy, before = 0}
+    for _, flywheel in pairs(test.flywheels) do test.stored.before = test.stored.before + flywheel.energy end
+  elseif test.flywheels and test.stored and tick > STORED_FROM + 30 and tick <= STORED_TO then
+    local stored = test.stored
+    stored.ticks = stored.ticks + 1
+    if sink.energy - stored.last < FLYWHEELS_W * 0.8 / 60 * 0.5 then stored.empty = stored.empty + 1 end
+    stored.last = sink.energy
+    if tick == STORED_TO then
+      stored.received = (sink.energy - stored.start) / stored.ticks * 60
+      stored.after = 0
+      for _, flywheel in pairs(test.flywheels) do
+        stored.after = stored.after + flywheel.energy
+        flywheel.destroy()
+      end
+      test.flywheels = nil
+      source.power_production = test.production
+      remote.call("wax-o", "twin_set_power_cap", nil)
+      sink.electric_interface_mode = defines.electric_interface_mode.tertiary_input_output
+    end
+  end
+end
+
 T.on_tick = function(check)
   if not game.planets["magneta"] then return end
+  local stored = storage.twin_test and storage.twin_test.stored
+  check(stored and stored.received and math.abs(stored.received - FLYWHEELS_W * 0.8) < 0.03e6 and stored.empty == 0,
+        "Magneta's flywheels feed Waxo when there is no surplus",
+        stored and stored.received and string.format("%.0f kW, %d empty ticks", stored.received / 1e3, stored.empty) or "-")
+  local spent = stored and stored.after and (stored.before - stored.after) / stored.ticks * 60 or 0
+  check(math.abs(spent - FLYWHEELS_W) < 0.03e6, "and give no more than their own limit", string.format("%.0f kW", spent / 1e3))
   local steady = storage.twin_test and storage.twin_test.steady
   check(steady and steady.ticks > 100 and steady.empty == 0, "Waxo's power is steady, never 0 between two ticks",
         steady and string.format("%d of %d ticks without power", steady.empty, steady.ticks) or "-")
