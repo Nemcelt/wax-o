@@ -230,6 +230,9 @@ Retirés : tournesol, coco et charbon de coque, jasmin, cire de colza, bougies e
 
 Le carburant de navette se met en bonbonne dans le réacteur à biodiesel : la machine d'assemblage 2, seule à prendre un fluide avant, demande la science verte et le bronze. Les deux sont faisables sur Magneta (il faut seulement 10 briques de Waxo pour le four à alliage), mais c'est un détour.
 
+### Le tourteau (0.6.5)
+Le pressage donne bien plus de tourteau que le feu n'en brûle. À l'acte I il sert aux tours agricoles et de combustible ; à l'acte III, la recherche « La carnauba » donne la **terre enrichie** (`wax-o-enriched-soil`, 50 tourteaux + 10 pierres → 10 cases) : une copie de la terre grasse à poser sur le sol sec de Waxo (pas sur le sable de la côte), et qui se reprend. `prototypes/path.lua`.
+
 ### Partir l'esprit libre (0.6.3)
 Recherche commune « Réparation de campagne » (`wax-o-twin-field-repair`, 75 × 20 s, rouge + bougie + boussole, après le Premier contact) : la tourelle réparatrice 1 de Duo Stars, avec une recette sans circuit avancé (`wax-o-twin-repair-turret`), sur Waxo et Magneta seulement. La recherche bleue de Duo Stars reste pour les autres planètes et les niveaux suivants. La tourelle répare, elle ne reconstruit pas ce qui est détruit.
 

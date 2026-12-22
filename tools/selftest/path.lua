@@ -35,6 +35,33 @@ function M.on_init(check, surface)
                         "magneta-magnetometry", "magneta-ferrofluid", "magneta-high-voltage"}) do
     check(path[name] ~= nil, "path: " .. name .. " leads to the departure")
   end
+  -- enriched loam: laid on dry ground, it takes crops like the plains' own loam
+  -- (this force has every research: read the prototypes)
+  local unlocked_by = {}
+  for name, tech in pairs(prototypes.technology) do
+    for _, effect in pairs(tech.effects) do
+      if effect.type == "unlock-recipe" and effect.recipe == "wax-o-enriched-soil" then table.insert(unlocked_by, name) end
+    end
+  end
+  check(needs("wax-o-enriched-soil", "wax-o-oilcake") and not prototypes.recipe["wax-o-enriched-soil"].enabled
+        and #unlocked_by == 1 and unlocked_by[1] == "wax-o-carnauba" and path["wax-o-carnauba"] == nil,
+        "path: oilcake makes enriched loam, only after the return from Lumen", table.concat(unlocked_by, ", "))
+  local where = {x = 460, y = 460}
+  surface.request_to_generate_chunks(where, 1)
+  surface.force_generate_chunk_requests()
+  local function grows_on(tile)
+    local tiles = {}
+    for x = -4, 4 do for y = -4, 4 do table.insert(tiles, {name = tile, position = {where.x + x, where.y + y}}) end end
+    surface.set_tiles(tiles)
+    for _, e in pairs(surface.find_entities({{where.x - 5, where.y - 5}, {where.x + 5, where.y + 5}})) do
+      if e.type ~= "character" then e.destroy() end
+    end
+    return surface.can_place_entity{name = "wax-o-rapeseed-plant", position = {where.x + 0.5, where.y + 0.5}, force = "player",
+                                    build_check_type = defines.build_check_type.manual}
+  end
+  local natural, laid, wax = grows_on("wax-o-fertile-soil"), grows_on("wax-o-enriched-soil"), grows_on("wax-o-poured-wax")
+  check(natural and laid and not wax, "path: rapeseed grows on enriched loam as on the plains, not on wax",
+        string.format("plains %s, enriched %s, wax %s", tostring(natural), tostring(laid), tostring(wax)))
   for _, name in pairs({"wax-o-carnauba", "wax-o-dipping", "wax-o-coconut", "wax-o-rapeseed-wax"}) do
     check(path[name] == nil, "path: " .. name .. " is not needed to leave")
   end

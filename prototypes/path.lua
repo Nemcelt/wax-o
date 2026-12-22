@@ -121,6 +121,36 @@ local function only_known(kind, names)
   return kept
 end
 
+-- Act III: the oilcake of all the pressing becomes ground to sow. The loam laid
+-- by hand is a copy of the plains' own, that can be taken back; it goes on the
+-- dry ground of Waxo only (not on the coast sand, where carnauba grows).
+local SOIL, LOAM = "wax-o-enriched-soil", "wax-o-fertile-soil"
+local loam = table.deepcopy(data.raw.tile[LOAM])
+loam.name = SOIL
+loam.order = loam.order .. "2"
+loam.autoplace = nil
+loam.layer = loam.layer + 1  -- its own layer, for soft edges (prototypes/tiles.lua)
+loam.minable = {mining_time = 0.2, result = SOIL}
+data:extend({
+  loam,
+  {
+    type = "item", name = SOIL, icon = "__wax-o__/graphics/icons/" .. SOIL .. ".png", icon_size = 64,
+    subgroup = "wax-o-crops", order = "z[enriched-soil]", stack_size = 100,
+    place_as_tile = {result = SOIL, condition_size = 1, condition = {layers = {water_tile = true}},
+                     tile_condition = {"wax-o-marbled-wax", "wax-o-poured-wax", "wax-o-waxy-rock"}},
+  },
+  {
+    type = "recipe", name = SOIL, enabled = false, energy_required = 5,
+    ingredients = {item("wax-o-oilcake", 50), item("stone", 10)}, results = {item(SOIL, 10)},
+  },
+})
+for _, plant in pairs(data.raw.plant) do
+  local tiles = plant.autoplace and plant.autoplace.tile_restriction
+  for _, tile in pairs(tiles or {}) do
+    if tile == LOAM then table.insert(tiles, SOIL) break end
+  end
+end
+
 local act3_packs = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"chemical-science-pack", 1},
                     {"space-science-pack", 1}, {"wax-o-workshop-pack", 1}}
 
@@ -165,7 +195,7 @@ local PATH = {
   -- back on Waxo: the foundry wax takes carnauba, the sculpted candle a dipped wick
   ["wax-o-carnauba"] = {act3 = true, count = 150, requires = {"planet-discovery-wax-o", "wax-o-fields"},
                         unlocks = {"wax-o-copra-dryer", "wax-o-dry-carnauba-leaves", "wax-o-thresh-carnauba-leaves",
-                                   "wax-o-melt-carnauba-powder", "wax-o-cast-carnauba-wax"}},
+                                   "wax-o-melt-carnauba-powder", "wax-o-cast-carnauba-wax", "wax-o-enriched-soil"}},
   ["wax-o-dipping"] = {act3 = true, count = 150, requires = {"planet-discovery-wax-o", "wax-o-wicks"},
                        unlocks = {"wax-o-dipping-carousel", "wax-o-wick-tab", "wax-o-calibrated-wick-large"}},
   ["wax-o-foundry-wax"] = {requires = {"wax-o-paraffin-refining", "wax-o-carnauba", "wax-o-honey-extraction"}},
