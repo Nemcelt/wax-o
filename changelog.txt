@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.6
+Date: 2026-12-22
+  Changes:
+    - Oil refinery, hydrogenator, fermenter, biodiesel reactor and dewaxer: both fluid inputs on the same side, one tile apart.
+    - Underground wax pipes reach as far as iron ones.
+    - Biodiesel is green, with its own icon.
+    - Filing nests are a quarter easier to destroy; filing enemies drop nothing.
+---------------------------------------------------------------------------------------------------
 Version: 0.6.5
 Date: 2026-12-22
   Features:

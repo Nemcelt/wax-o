@@ -11,7 +11,6 @@
 --    at once.
 --  * Only filing enemies on Magneta: a foreign spawner becomes a filing nest,
 --    other foreign enemies go. No new nest near the landing site early on.
---  * Loot: crawlers, colossi and nests drop ferrite powder (and magnetite).
 -- No raids with the nests turned off in the map settings, in peaceful mode,
 -- or when no nest is left within RAID_RADIUS.
 
@@ -251,26 +250,6 @@ local function keep_magneta_wild(entity)
   end
 end
 
--- ---------------------------------------------------------------- loot
-
-local LOOT = {
-  [CRAWLER] = {{"magneta-ferrite-powder", 1, 2, 0.6}},
-  [COLOSSUS] = {{"magneta-ferrite-powder", 8, 14, 1}, {"magneta-magnetite", 2, 5, 1}},
-  [NEST] = {{"magneta-ferrite-powder", 15, 25, 1}, {"magneta-magnetite", 10, 20, 1}},
-}
-
-local function drop_loot(entity)
-  local loot = LOOT[entity.name]
-  if not loot or entity.surface.name ~= SURFACE then return end
-  for _, drop in pairs(loot) do
-    local name, low, high, chance = drop[1], drop[2], drop[3], drop[4]
-    if prototypes.item[name] and math.random() < chance then
-      entity.surface.spill_item_stack{position = entity.position, stack = {name = name, count = math.random(low, high)},
-                                      enable_looted = true, allow_belts = false}
-    end
-  end
-end
-
 -- ---------------------------------------------------------------- module
 
 M.on_init = function() state() end
@@ -284,10 +263,6 @@ M.events = {
                                                                 type = {"unit-spawner", "turret", "unit"}}) do
       if not is_filing(entity.name) then keep_magneta_wild(entity) end
     end
-  end,
-  [defines.events.on_entity_died] = function(event)
-    local entity = event.entity
-    if entity and entity.valid and LOOT[entity.name] then drop_loot(entity) end
   end,
 }
 

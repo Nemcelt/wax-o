@@ -224,7 +224,7 @@ machine{name = "wax-o-dewaxer", size = 3, order = "x[act-3]-b[dewaxer]", energy 
         categories = {"wax-o-dewaxing"}, sound = "chemical-plant",
         look = {speed = 0.25, light_size = 7, light = {{-0.1, -1.3}, {0.65, 0.82, 1.0}}},
         fallback = {{"chemical-plant", 1}, {"assembling-machine-3", 1}},
-        fluid_boxes = {box(W, "input", {-1, 0}), box(N, "input", {0, -1})}}
+        fluid_boxes = {box(W, "input", {-1, -1}), box(W, "input", {-1, 1})}}
 -- Lost-wax foundry, 5x5: water for the ceramic slurry from the west; the
 -- titanium pour glows white.
 machine{name = "wax-o-lost-wax-foundry", size = 5, order = "x[act-3]-c[foundry]", energy = "900kW", pollution = 4,

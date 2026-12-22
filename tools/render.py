@@ -35,7 +35,7 @@ PX_PER_TILE = 64
 GLOW_MATERIALS = ("flame", "burner")
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-# --names a,b,c: only these icons (with the icons/icons2 jobs)
+# --names a,b,c: only these icons (or machines, with the machines job)
 NAMES = ARGS[ARGS.index("--names") + 1].split(",") if "--names" in ARGS else None
 if NAMES:
     ARGS = [a for a in ARGS if a != "--names" and a != ",".join(NAMES)]
@@ -429,10 +429,11 @@ def oil_refinery(rng):
         if i < 3:
             rod((x, y, h + tank_h + 0.05), (xs[i + 1], y, h + tank_h - 0.07), 0.05, copper)
     rod((-2.0, 0.5, h + 0.3), (-1.6, 0.5, h + 0.3), 0.07, copper)
-    rod((-2.0, -0.5, h + 0.3), (-1.4, -0.5, h + 0.3), 0.07, copper)
-    rod((-1.4, -0.5, h + 0.3), (-1.4, 0.1, h + 0.3), 0.07, copper)
+    # the second input, two tiles further south, climbs to the front manifold
+    rod((-1.55, -1.5, h + 0.3), (-1.55, -0.2, h + 0.35), 0.07, copper)
+    rod((-1.55, -0.2, h + 0.35), (-1.45, -0.2, h + 0.35), 0.07, copper)
     pipe_stub(-1.5, -0.5, "W", z=h + 0.3)
-    pipe_stub(-1.5, 0.5, "W", z=h + 0.3)
+    pipe_stub(-1.5, 1.5, "W", z=h + 0.3)
     rod((1.3, 0.1, h + 0.2), (1.3, -0.5, h + 0.2), 0.07, copper)
     rod((1.3, -0.5, h + 0.2), (1.6, -0.5, h + 0.2), 0.07, copper)
     pipe_stub(1.5, 0.5, "E", z=h + 0.2)
@@ -449,9 +450,9 @@ def oil_refinery(rng):
             rod((x - 0.1 * math.cos(ang), -0.2 - 0.1 * math.sin(ang), h + 0.57),
                 (x + 0.1 * math.cos(ang), -0.2 + 0.1 * math.sin(ang), h + 0.57), 0.01, iron)
     # a pallet of bleaching earth sacks
-    c.box((0.9, 0.6, 0.08), (-0.95, -1.15, h), wood(), bevel=0.01)
+    c.box((0.9, 0.6, 0.08), (-0.7, -1.15, h), wood(), bevel=0.01)
     sack = c.plain((0.86, 0.80, 0.68), 0.9, "sack")
-    for (x, y, z) in ((-1.17, -1.15, 0), (-0.73, -1.15, 0), (-0.95, -1.15, 0.2)):
+    for (x, y, z) in ((-0.92, -1.15, 0), (-0.48, -1.15, 0), (-0.7, -1.15, 0.2)):
         c.box((0.4, 0.5, 0.2), (x, y, h + 0.08 + z), sack, bevel=0.07)
     c.candle(1.45, -1.3, 0.11, 0.8, c.IVORY, rng)
 
@@ -531,11 +532,11 @@ def hydrogenator(rng):
     c.box((0.4, 0.02, 0.16), (0, y - 0.53, h + 0.07), burner_mat(), bevel=0.01)
     for k in range(4):
         c.box((0.02, 0.03, 0.18), (-0.15 + k * 0.1, y - 0.545, h + 0.06), c.metal((0.25, 0.24, 0.23), 0.5), bevel=0)
-    pipe_stub(-1, 0, "W", z=h + 0.35)
-    rod((-1.2, 0.0, h + 0.35), (-0.95, y, z - 0.3), 0.06, copper)
-    pipe_stub(0, -1, "N", z=h + 0.35)
-    rod((0, 1.2, h + 0.35), (0, y + 0.3, z - 0.2), 0.05, brass)
-    c.candle(-1.05, -1.0, 0.1, 0.7, c.IVORY, rng)
+    pipe_stub(-1, -1, "W", z=h + 0.35)
+    rod((-0.95, 1.0, h + 0.35), (-0.75, y + 0.3, z - 0.2), 0.06, copper)
+    pipe_stub(-1, 1, "W", z=h + 0.35)
+    rod((-0.95, -1.0, h + 0.35), (-0.55, y - 0.35, z - 0.35), 0.06, copper)
+    c.candle(-0.2, -1.1, 0.1, 0.7, c.IVORY, rng)
 
 
 def winterisation_tank(rng):
@@ -775,6 +776,8 @@ def job_rushes():
 def job_machines():
     """Milestone 2 machines."""
     for name, (fn, size) in M2_MACHINES.items():
+        if NAMES and name not in NAMES:
+            continue
         projection_passes(name, lambda fn=fn: fn(random.Random(5)), 10 if size > 3 else 8)
 
 

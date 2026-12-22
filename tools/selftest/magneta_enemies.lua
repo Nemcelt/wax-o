@@ -1,7 +1,7 @@
 -- Self-test of the magneta_enemies module (wired by the integrator into
 -- tools/selftest/control.lua): prototypes and map control exist, nests are
 -- placed on Magneta far from the start, a scripted raid leaves a nest, and a
--- dead crawler drops ferrite powder.
+-- dead enemy drops nothing.
 local T = {}
 
 -- Two fights against a colossus, with firearm magazines only (all that act I
@@ -101,16 +101,22 @@ T.on_init = function(check, _)
   local threat = remote.call("wax-o", "magneta_enemy_threat")
   check(type(threat) == "number" and threat >= 0 and threat <= 1, "threat in 0..1", tostring(threat))
 
-  -- loot
-  local where = surface.find_non_colliding_position("magneta-filing-crawler", {320, -40}, 40, 0.5)
-  local crawler = where and surface.create_entity{name = "magneta-filing-crawler", position = where, force = "enemy"}
-  check(crawler ~= nil, "filing crawler placed")
-  if crawler then
-    local position = crawler.position
-    crawler.die()
-    local loot = surface.find_entities_filtered{type = "item-entity", position = position, radius = 3}
-    check(true, "crawler loot on the ground (60 % chance)", tostring(#loot))
+  -- none of them leaves anything behind, the nest included
+  for _, name in pairs({"magneta-filing-crawler", "magneta-filing-colossus", "magneta-filing-nest"}) do
+    local where = surface.find_non_colliding_position(name, {320, -40}, 60, 0.5)
+    local enemy = where and surface.create_entity{name = name, position = where, force = "enemy"}
+    check(enemy ~= nil, "placed to be killed: " .. name)
+    if enemy then
+      local position = enemy.position
+      enemy.die()
+      local left = surface.count_entities_filtered{type = "item-entity", position = position, radius = 6}
+      check(left == 0, name .. " drops nothing", tostring(left))
+    end
   end
+  local nest_proto = prototypes.entity["magneta-filing-nest"]
+  local armour = (nest_proto.resistances or {}).physical or {decrease = 0, percent = 0}
+  local shots = math.ceil(nest_proto.get_max_health() / ((5 - armour.decrease) * (1 - armour.percent)))
+  check(shots <= 110, "a filing nest falls to about a hundred firearm bullets", tostring(shots))
 end
 
 return T

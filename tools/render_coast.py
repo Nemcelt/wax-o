@@ -433,6 +433,10 @@ def charcoal_kiln(rng):
     pipe_stub(-1, 0, "W", z=h + 0.15)
 
 
+# green, as fuels made from plants are usually shown: apart from the golden oils
+BIODIESEL = (0.30, 0.62, 0.06)
+
+
 def biodiesel_reactor(rng):
     """Réacteur à biodiesel: a glass column where oil and ethanol react, the
     biodiesel above, the darker glycerine settling below; a stirrer motor on top."""
@@ -444,20 +448,21 @@ def biodiesel_reactor(rng):
     c.cylinder(0.62, 0.15, (0, 0.15, h), brass)
     c.cylinder(0.55, 1.5, (0, 0.15, h + 0.15), glass, segments=64)
     c.cylinder(0.52, 0.35, (0, 0.15, h + 0.17), oil((0.35, 0.18, 0.05), "glycerine-layer", murky=True), segments=64)
-    c.cylinder(0.52, 0.9, (0, 0.15, h + 0.53), oil((0.95, 0.70, 0.20), "biodiesel-layer"), segments=64)
+    c.cylinder(0.52, 0.9, (0, 0.15, h + 0.53), oil(BIODIESEL, "biodiesel-layer"), segments=64)
     c.cylinder(0.62, 0.12, (0, 0.15, h + 1.65), brass)
     for a in range(4):
         x, y = 0.6 * math.cos(a * math.pi / 2 + 0.6), 0.15 + 0.6 * math.sin(a * math.pi / 2 + 0.6)
         rod((x, y, h + 0.15), (x, y, h + 1.65), 0.035, copper)
     c.box((0.35, 0.35, 0.35), (0, 0.15, h + 1.77), c.metal((0.25, 0.35, 0.28), 0.4), bevel=0.05)
     rod((0, 0.15, h + 1.77), (0, 0.15, h + 0.6), 0.03, copper)
-    # pipes: oil from the west, ethanol from the north, biodiesel out east
-    pipe_stub(-1, 0, "W", z=h + 0.2)
-    pipe_stub(0, -1, "N", z=h + 0.2)
+    # pipes: oil and ethanol from the west, biodiesel out east
+    pipe_stub(-1, -1, "W", z=h + 0.2)
+    pipe_stub(-1, 1, "W", z=h + 0.2)
     pipe_stub(1, 0, "E", z=h + 0.2)
-    rod((-1.2, 0, h + 0.2), (-0.5, 0.15, h + 0.5), 0.06, copper)
+    rod((-0.95, 1.0, h + 0.2), (-0.45, 0.4, h + 0.5), 0.06, copper)
+    rod((-0.95, -1.0, h + 0.2), (-0.42, -0.2, h + 0.4), 0.06, copper)
     rod((0.5, 0.15, h + 1.2), (1.2, 0, h + 0.2), 0.06, copper)
-    c.candle(-1.05, -1.0, 0.12, 0.9, c.HONEY, rng)
+    c.candle(1.05, -1.0, 0.12, 0.9, c.HONEY, rng)
 
 
 def biomass_boiler(rng):
@@ -772,11 +777,32 @@ def droplet(mat):
     c.cylinder(0.75, 0.04, (0.1, 0, 0), mat, segments=64)
 
 
+def biodiesel_drop():
+    """A green drop with a flame in its heart: a fuel, not one more oil."""
+    droplet(oil(BIODIESEL, "biodiesel"))
+    flame = c.plain((1.0, 0.62, 0.10), 0.5, "fuel-flame")
+    heart = c.plain((1.0, 0.92, 0.55), 0.5, "fuel-heart")
+    for size, mat, front in ((1.0, flame, 0.0), (0.55, heart, 0.07)):
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=0.27 * size)
+        for v in bm.verts:
+            if v.co.z > 0:
+                k = max(0.0, 1 - v.co.z / (0.27 * size))
+                v.co.x *= k ** 0.7
+                v.co.z *= 2.0
+            v.co.y *= 0.3
+        # in front of the drop, facing the icon camera (25 degrees to the right)
+        o = c.mesh_object("flame-sign", bm, mat)
+        o.rotation_euler = (0, 0, math.radians(25))
+        reach = 0.55 + front
+        o.location = (math.sin(math.radians(25)) * reach, -math.cos(math.radians(25)) * reach, 0.62 - 0.09 * (1 - size))
+
+
 FLUID_ICONS = {
     "wax-o-coconut-oil": lambda: droplet(oil((0.98, 0.92, 0.68), "coconut-oil")),
     "wax-o-molten-coconut-rapeseed-wax": lambda: droplet(c.liquid((0.94, 0.90, 0.76), "coco-colza", scale=0.1)),
     "wax-o-molten-carnauba-wax": lambda: droplet(c.liquid((0.86, 0.72, 0.28), "molten-carnauba", scale=0.1)),
-    "wax-o-biodiesel": lambda: droplet(oil((0.95, 0.70, 0.20), "biodiesel")),
+    "wax-o-biodiesel": lambda: biodiesel_drop(),
     "wax-o-bio-lubricant": lambda: droplet(oil((0.55, 0.62, 0.18), "bio-lubricant")),
 }
 

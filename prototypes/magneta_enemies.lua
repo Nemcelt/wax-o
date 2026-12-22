@@ -19,12 +19,12 @@ local S = lib.sprites
 --   colossus  ~93 / 47    (vanilla medium biter 84 / 21). Act I only has
 --             firearm rounds: its armour must stay well under their 5 damage,
 --             and its healing under what one gun does (27 a second).
---   nest      ~138 / 69 (same as the vanilla biter spawner)
+--   nest      ~104 / 52 (a quarter less than the vanilla biter spawner)
 -- Damage is set separately in each creature (not part of this table).
 local BALANCE = {
   crawler = {health = 20, healing = 0.01, physical = {decrease = 1, percent = 10}},
   colossus = {health = 250, healing = 0.01, physical = {decrease = 2, percent = 10}},
-  nest = {health = 350, healing = 0.03, physical = {decrease = 2, percent = 15}},
+  nest = {health = 280, healing = 0.03, physical = {decrease = 2, percent = 10}},
 }
 
 local function physical(kind)

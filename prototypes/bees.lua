@@ -52,7 +52,8 @@ lib.machine{
   name = "wax-o-fermenter", size = 3, order = "l[fermenter]", energy = "60kW",
   categories = {"wax-o-fermentation"}, light_shift = {1.0, -1.4},
   subgroup = "wax-o-bees",
-  fluid_boxes = {box(W, "input", {-1, 0}), box(N, "input", {0, -1}), box(E, "output", {1, 0})},
+  -- both inputs on the same side, one tile apart
+  fluid_boxes = {box(W, "input", {-1, -1}), box(W, "input", {-1, 1}), box(E, "output", {1, 0})},
 }
 for _, name in pairs({"wax-o-beehive", "wax-o-solar-wax-melter"}) do
   local machine = data.raw["assembling-machine"][name]

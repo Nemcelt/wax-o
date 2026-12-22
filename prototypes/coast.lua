@@ -128,7 +128,7 @@ local liquid = lib.simple_fluid
 liquid("wax-o-coconut-oil", "wax-o-oils", "d[coconut]", {0.92, 0.88, 0.70}, {1.0, 0.98, 0.88})
 liquid("wax-o-molten-coconut-rapeseed-wax", "wax-o-wax", "f[coconut]-m", {0.92, 0.86, 0.70}, {1.0, 0.97, 0.86})
 liquid("wax-o-molten-carnauba-wax", "wax-o-wax", "e[carnauba]-m", {0.75, 0.70, 0.35}, {0.95, 0.90, 0.55})
-liquid("wax-o-biodiesel", "wax-o-oils", "e[biodiesel]", {0.80, 0.62, 0.15}, {1.0, 0.82, 0.35}, {fuel_value = "1MJ"})
+liquid("wax-o-biodiesel", "wax-o-oils", "e[biodiesel]", {0.36, 0.62, 0.12}, {0.62, 0.90, 0.30}, {fuel_value = "1MJ"})
 liquid("wax-o-bio-lubricant", "wax-o-oils", "f[bio-lubricant]", {0.45, 0.55, 0.15}, {0.70, 0.80, 0.30})
 
 ---------------------------------------------------------------- machines
@@ -147,7 +147,8 @@ lib.machine{
 lib.machine{
   name = "wax-o-biodiesel-reactor", size = 3, order = "k[biodiesel-reactor]", energy = "150kW",
   categories = {"wax-o-transesterification"}, light_shift = {1.0, -1.6},
-  fluid_boxes = {box(W, "input", {-1, 0}), box(N, "input", {0, -1}), box(E, "output", {1, 0})},
+  -- both inputs on the same side, one tile apart
+  fluid_boxes = {box(W, "input", {-1, -1}), box(W, "input", {-1, 1}), box(E, "output", {1, 0})},
 }
 
 -- Biomass boiler (3x3): burns straw, hulls, oilcake, shells and charcoal.

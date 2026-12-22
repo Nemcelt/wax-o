@@ -25,6 +25,10 @@ RAW = os.path.join(HERE, "build", "raw")
 PX_PER_TILE = 64
 GLOW_MATERIALS = ("flame", "burner")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+# --names a,b,c: only these machines
+NAMES = ARGS[ARGS.index("--names") + 1].split(",") if "--names" in ARGS else None
+if NAMES:
+    ARGS = [a for a in ARGS if a != "--names" and a != ",".join(NAMES)]
 JOBS = [a for a in ARGS if not a.startswith("--")] or ["machines", "skeps", "icons", "tech"]
 
 
@@ -486,8 +490,10 @@ def fermenter(rng):
     torus(0.16, 0.015, (sx + 0.35, sy - 0.85, h + 0.45), brass)
     # a jug catching the spirit
     c.cylinder(0.1, 0.2, (sx - 0.05, sy - 1.15, h), stoneware(True), segments=24, r_top=0.06)
-    pipe_stub(-1, 0, "W", z=h + 0.2)
-    pipe_stub(0, -1, "N", z=h + 0.2)
+    pipe_stub(-1, -1, "W", z=h + 0.2)
+    rod((-0.9, 1.0, h + 0.2), (-0.88, 0.7, h + 0.35), 0.07, copper)
+    pipe_stub(-1, 1, "W", z=h + 0.2)
+    rod((-0.9, -1.0, h + 0.2), (-0.88, -0.33, h + 0.3), 0.07, copper)
     pipe_stub(1, 0, "E", z=h + 0.2)
 
 
@@ -563,6 +569,8 @@ MACHINES = {
 
 def job_machines():
     for name, (fn, size) in MACHINES.items():
+        if NAMES and name not in NAMES:
+            continue
         projection_passes(name, lambda fn=fn: fn(random.Random(7)), 8)
 
 

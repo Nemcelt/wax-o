@@ -11,7 +11,54 @@ local function needs(recipe_name, item_name)
   return false
 end
 
+-- Two fluids side by side on the same edge: their pipes would join.
+local function touching_connections()
+  local found, machines = {}, 0
+  for name, proto in pairs(prototypes.get_entity_filtered{{filter = "type", type = {"assembling-machine", "furnace", "boiler"}}}) do
+    if string.find(name, "wax-o-", 1, true) or string.find(name, "magneta-", 1, true) then
+      machines = machines + 1
+      local ends = {}
+      for index, box in pairs(proto.fluidbox_prototypes) do
+        for _, pipe in pairs(box.pipe_connections) do
+          if pipe.connection_type == "normal" then
+            local at = pipe.positions[1]
+            for _, other in pairs(ends) do
+              if other.index ~= index and other.direction == pipe.direction
+                 and math.abs(other.x - at.x) + math.abs(other.y - at.y) < 1.5 then found[name] = true end
+            end
+            table.insert(ends, {index = index, direction = pipe.direction, x = at.x, y = at.y})
+          end
+        end
+      end
+    end
+  end
+  local names = {}
+  for name in pairs(found) do table.insert(names, name) end
+  return names, machines
+end
+
 function M.on_init(check, surface)
+  local touching, machines = touching_connections()
+  check(machines > 10 and #touching == 0, "path: no machine has two fluid connections side by side",
+        machines .. " machines, touching: " .. table.concat(touching, ", "))
+  -- the machines whose recipes mix two fluids take both on the same side
+  for _, name in pairs({"wax-o-oil-refinery", "wax-o-hydrogenator", "wax-o-fermenter", "wax-o-biodiesel-reactor", "wax-o-dewaxer"}) do
+    local sides, inputs = {}, 0
+    for _, box in pairs(prototypes.entity[name].fluidbox_prototypes) do
+      if box.production_type == "input" then
+        inputs = inputs + 1
+        sides[box.pipe_connections[1].direction] = true
+      end
+    end
+    check(inputs == 2 and table_size(sides) == 1, "path: " .. name .. " takes its two fluids on one side")
+  end
+  local function range(name)
+    for _, pipe in pairs(prototypes.entity[name].fluidbox_prototypes[1].pipe_connections) do
+      if pipe.connection_type == "underground" then return pipe.max_underground_distance end
+    end
+  end
+  check(range("wax-o-wax-pipe-to-ground") == range("pipe-to-ground"), "path: wax and iron underground pipes reach as far",
+        tostring(range("wax-o-wax-pipe-to-ground")))
   -- every research on the way to the departure
   local path, open = {}, {"wax-o-twin-departure"}
   while #open > 0 do

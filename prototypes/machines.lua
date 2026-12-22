@@ -29,7 +29,8 @@ lib.machine{
 lib.machine{
   name = "wax-o-oil-refinery", size = 4, order = "e[oil-refinery]", energy = "200kW",
   categories = {"wax-o-oil-refining"}, light_shift = {1.4, -2.2},
-  fluid_boxes = {box(W, "input", {-1.5, -0.5}), box(W, "input", {-1.5, 0.5}), box(E, "output", {1.5, 0.5})},
+  -- one tile between the two inputs: side by side, the oil and water pipes would join
+  fluid_boxes = {box(W, "input", {-1.5, -0.5}), box(W, "input", {-1.5, 1.5}), box(E, "output", {1.5, 0.5})},
 }
 lib.machine{
   name = "wax-o-electrolyser", size = 2, order = "f[electrolyser]", energy = "250kW",
@@ -39,7 +40,8 @@ lib.machine{
 lib.machine{
   name = "wax-o-hydrogenator", size = 3, order = "g[hydrogenator]", energy = "180kW",
   categories = {"wax-o-hydrogenation"}, light_shift = {-1.0, -1.4},
-  fluid_boxes = {box(W, "input", {-1, 0}), box(N, "input", {0, -1})},
+  -- both inputs on the same side, one tile apart
+  fluid_boxes = {box(W, "input", {-1, -1}), box(W, "input", {-1, 1})},
 }
 lib.machine{
   name = "wax-o-winterisation-tank", size = 3, order = "h[winterisation]", energy = "120kW",

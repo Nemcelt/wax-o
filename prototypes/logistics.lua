@@ -187,9 +187,7 @@ end
 local pipe = lib.tint_sprites(reskin("pipe", "pipe", "wax-o-wax-pipe"), COPPER_WAX, KEEP)
 local pipe_to_ground = lib.tint_sprites(reskin("pipe-to-ground", "pipe-to-ground", "wax-o-wax-pipe-to-ground"),
   COPPER_WAX, KEEP)
-for _, connection in pairs(pipe_to_ground.fluid_box.pipe_connections) do
-  if connection.connection_type == "underground" then connection.max_underground_distance = 11 end
-end
+-- (same underground range as the iron pipe it copies)
 local wall = lib.tint_sprites(reskin("wall", "stone-wall", "wax-o-wax-brick-wall"), WAX_BRICK, KEEP)
 wall.max_health = math.floor(data.raw.wall["stone-wall"].max_health * 1.1)
 
