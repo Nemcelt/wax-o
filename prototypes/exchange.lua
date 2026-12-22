@@ -477,8 +477,9 @@ local function milestone(params)
   data:extend({{
     type = "technology",
     name = params.name,
-    icon = G .. "technology/" .. (params.icon or params.name) .. ".png",
-    icon_size = 256,
+    icon = not params.icons and G .. "technology/" .. (params.icon or params.name) .. ".png" or nil,
+    icon_size = not params.icons and 256 or nil,
+    icons = params.icons,
     essential = true,
     effects = effects,
     prerequisites = prerequisites,
@@ -516,6 +517,31 @@ milestone{
 -- Waxo's fields open early: their electric machines (huller, agricultural
 -- tower) run on the Relay's thin starting line (400 kW from Magneta), which
 -- first contact widens.
+
+-- Field repair: Duo's first repair turret, without the blue science and the
+-- advanced circuits of Nauvis, so both bases can be left on their own. The
+-- recipe works on the two planets only (the hidden launch-site property,
+-- section 6); Duo's own research and recipe stay for everywhere else.
+local turret = data.raw.item["duo-stars-repair-turret-1"]
+local turret_research = data.raw.technology["duo-stars-repair-turret"]
+if turret and turret_research and has_item("magneta-capacitor") then
+  data:extend({{
+    type = "recipe",
+    name = "wax-o-twin-repair-turret",
+    enabled = false,
+    energy_required = 10,
+    auto_recycle = false,
+    ingredients = {item("steel-plate", 10), item("electronic-circuit", 15), item("magneta-capacitor", 4),
+                   item("repair-pack", 10), item("duo-stars-solder", 10)},
+    results = {item(turret.name, 1)},
+    surface_conditions = {{property = "wax-o-twin-launch-site", min = 1}},
+  }})
+  milestone{
+    name = "wax-o-twin-field-repair", icons = table.deepcopy(turret_research.icons), order = "d", count = 75, time = 20,
+    prerequisites = {"wax-o-twin-first-contact", "repair-pack", "duo-stars-solder", "steel-processing"},
+    recipes = {"wax-o-twin-repair-turret"},
+  }
+end
 
 ---------------------------------------------------------------- 6. the great departure
 

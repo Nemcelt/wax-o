@@ -230,6 +230,9 @@ Retirés : tournesol, coco et charbon de coque, jasmin, cire de colza, bougies e
 
 Le carburant de navette se met en bonbonne dans le réacteur à biodiesel : la machine d'assemblage 2, seule à prendre un fluide avant, demande la science verte et le bronze. Les deux sont faisables sur Magneta (il faut seulement 10 briques de Waxo pour le four à alliage), mais c'est un détour.
 
+### Partir l'esprit libre (0.6.3)
+Recherche commune « Réparation de campagne » (`wax-o-twin-field-repair`, 75 × 20 s, rouge + bougie + boussole, après le Premier contact) : la tourelle réparatrice 1 de Duo Stars, avec une recette sans circuit avancé (`wax-o-twin-repair-turret`), sur Waxo et Magneta seulement. La recherche bleue de Duo Stars reste pour les autres planètes et les niveaux suivants. La tourelle répare, elle ne reconstruit pas ce qui est détruit.
+
 ### Ce que devient chaque ligne de Magneta
 Volants d'inertie et transformateurs vont dans la navette ; le magnétomètre et le ferrofluide dans son guidage. Depuis la 0.6.1, les volants se posent aussi sur Nauvis, et nulle part ailleurs (les autres planètes ont les accumulateurs) : emportés dans la navette, ils gardent le courant des premiers panneaux solaires de Nauvis. Leurs paliers ne se font que sur Magneta. Un Relais sur Nauvis (objets ou courant) a été écarté.
 
