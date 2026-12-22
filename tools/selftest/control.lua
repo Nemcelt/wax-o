@@ -304,7 +304,7 @@ local function screenshots()
   end
   local layout = {
     {"magneta-induction-furnace", -12, -4}, {"magneta-coil-winder", -4, -4}, {"magneta-magnetizer", 4, -4},
-    {"magneta-sintering-furnace", 12, -4}, {"magneta-levitation-melter", -10, 5}, {"magneta-field-coil", 0, 5},
+    {"magneta-sintering-furnace", 12, -4}, {"magneta-levitation-melter", -11, 5}, {"magneta-field-coil", 0, 5}, {"magneta-big-field-coil", -4.5, 5.5},
     {"magneta-flywheel", 6, 5}, {"magneta-magnetometer", 11, 5}, {"magneta-aurora-lamp", -16, 0},
     {"magneta-great-pylon", 16, 0},
   }

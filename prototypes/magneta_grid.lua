@@ -26,6 +26,7 @@ local sprites = lib.sprites
 
 local RED, COMPASS = "automation-science-pack", "magneta-compass-pack"
 local FLYWHEEL, MAGNETOMETER, STATION = "magneta-flywheel", "magneta-magnetometer", "magneta-transformer-station"
+local BIG_COIL = "magneta-big-field-coil"  -- the building is in magneta.lua, beside the field coil
 
 local function exists(name)
   return data.raw.item[name] ~= nil
@@ -228,6 +229,8 @@ data:extend({
          {categories = {"magneta-winding"}}),
   -- a dry transformer, air-cooled: Magneta has no oil to fill a tank with
   recipe(STATION, {item("magneta-transformer", 2), item(STEEL, 6), item("copper-plate", 6), item("magneta-mica", 4)}, 4),
+  -- field coils already built are used again; the transformers join their windings
+  recipe(BIG_COIL, {item("magneta-field-coil", 2), item("magneta-transformer", 2), item(STEEL, 10)}, 6),
 })
 
 ---------------------------------------------------------------- technologies
@@ -259,3 +262,5 @@ end
 tech("magneta-flywheels", {"magneta-motors", "steel-processing"}, {"magneta-magnetic-bearing", FLYWHEEL}, 100, 20)
 tech("magneta-magnetometry", {"magneta-motors"}, {MAGNETOMETER}, 80, 25)
 tech("magneta-high-voltage", {"magneta-flywheels"}, {"magneta-transformer", STATION}, 80, 25)
+-- beside the way to the shuttle: more power for the two bases
+tech("magneta-big-field-coil", {"magneta-high-voltage"}, {BIG_COIL}, 60, 25)

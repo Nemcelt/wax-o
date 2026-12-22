@@ -236,50 +236,60 @@ machine{name = "magneta-ferrofluid-basin", size = 3, order = "f[ferrofluid-basin
 -- magnetic storms (the aurora follows Magneta's day and night, with now and
 -- then a great storm), and is zero anywhere but on Magneta. The prototype
 -- produces nothing by itself, so a coil never works without the script.
-local FIELD_COIL_PEAK = "600kW"
-data:extend({
-  {
-    type = "electric-energy-interface",
-    name = "magneta-field-coil",
-    icon = lib.icon("magneta-field-coil"),
-    icon_size = 64,
-    flags = {"placeable-neutral", "placeable-player", "player-creation"},
-    minable = {mining_time = 0.3, result = "magneta-field-coil"},
-    max_health = 400,
-    corpse = "medium-remnants",
-    dying_explosion = "solar-panel-explosion",
-    collision_box = {{-1.2, -1.2}, {1.2, 1.2}},
-    selection_box = {{-1.5, -1.5}, {1.5, 1.5}},
-    gui_mode = "none",
-    allow_copy_paste = false,
-    energy_source = {
-      type = "electric",
-      usage_priority = "primary-output",
-      buffer_capacity = "12kJ",
-      input_flow_limit = "0kW",
-      output_flow_limit = FIELD_COIL_PEAK,
-      render_no_power_icon = false,
-      render_no_network_icon = true,
+-- `peak` is the output of a great storm (scripts/magneta.lua holds the balance).
+local function field_coil(params)
+  local name, half = params.name, params.size / 2
+  local animation = field_coil_animation(name)
+  data:extend({
+    {
+      type = "electric-energy-interface",
+      name = name,
+      icon = lib.icon(name),
+      icon_size = 64,
+      flags = {"placeable-neutral", "placeable-player", "player-creation"},
+      minable = {mining_time = 0.3, result = name},
+      max_health = params.health,
+      corpse = params.size > 3 and "big-remnants" or "medium-remnants",
+      dying_explosion = "solar-panel-explosion",
+      collision_box = {{0.3 - half, 0.3 - half}, {half - 0.3, half - 0.3}},
+      selection_box = {{-half, -half}, {half, half}},
+      gui_mode = "none",
+      allow_copy_paste = false,
+      energy_source = {
+        type = "electric",
+        usage_priority = "primary-output",
+        buffer_capacity = params.buffer,
+        input_flow_limit = "0kW",
+        output_flow_limit = params.peak,
+        render_no_power_icon = false,
+        render_no_network_icon = true,
+      },
+      energy_production = "0kW",
+      energy_usage = "0kW",
+      picture = (not animation) and picture_layers(name) or nil,
+      animation = animation,
+      continuous_animation = true,
+      light = {intensity = 0.5, size = params.light, shift = {0, -1.2}, color = {0.62, 0.22, 1}},
+      impact_category = "metal",
     },
-    energy_production = "0kW",
-    energy_usage = "0kW",
-    picture = (not field_coil_animation("magneta-field-coil")) and picture_layers("magneta-field-coil") or nil,
-    animation = field_coil_animation("magneta-field-coil"),
-    continuous_animation = true,
-    light = {intensity = 0.5, size = 8, shift = {0, -1.2}, color = {0.62, 0.22, 1}},
-    impact_category = "metal",
-  },
-  {
-    type = "item",
-    name = "magneta-field-coil",
-    icon = lib.icon("magneta-field-coil"),
-    icon_size = 64,
-    subgroup = "magneta-machines",
-    order = "a[field-coil]",
-    place_result = "magneta-field-coil",
-    stack_size = 20,
-  },
-})
+    {
+      type = "item",
+      name = name,
+      icon = lib.icon(name),
+      icon_size = 64,
+      subgroup = "magneta-machines",
+      order = params.order,
+      place_result = name,
+      stack_size = 20,
+    },
+  })
+end
+field_coil{name = "magneta-field-coil", size = 3, health = 400, peak = "600kW", buffer = "12kJ", light = 8,
+           order = "a[field-coil]"}
+-- Big field coil: four toroids around one lodestone. Four times a field coil
+-- at midnight, and steadier at noon. Its recipe and research are in magneta_grid.lua.
+field_coil{name = "magneta-big-field-coil", size = 5, health = 1000, peak = "2.4MW", buffer = "48kJ", light = 12,
+           order = "a[field-coil]-a[big]"}
 
 ---------------------------------------------------------------- recipes
 

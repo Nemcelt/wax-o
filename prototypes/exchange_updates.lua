@@ -19,6 +19,22 @@ if DuoStars then
   end
 end
 
+-- Flywheels go on Magneta and Nauvis only (a hidden surface property): loaded
+-- in the shuttle, they carry the first solar panels of Nauvis through the
+-- night. Every other planet uses accumulators.
+local flywheel = data.raw.accumulator["magneta-flywheel"]
+if flywheel then
+  data:extend({{type = "surface-property", name = "wax-o-flywheel-site", default_value = 0, hidden = true}})
+  for _, name in pairs({"magneta", "nauvis"}) do
+    local planet = data.raw.planet[name]
+    if planet then
+      planet.surface_properties = planet.surface_properties or {}
+      planet.surface_properties["wax-o-flywheel-site"] = 1
+    end
+  end
+  flywheel.surface_conditions = {{property = "wax-o-flywheel-site", min = 1}}
+end
+
 -- The power tip: no steam engine on Wax-O any more.
 local tip = data.raw["tips-and-tricks-item"] and data.raw["tips-and-tricks-item"]["wax-o-power-tip"]
 if tip then

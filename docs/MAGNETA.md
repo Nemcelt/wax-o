@@ -141,7 +141,7 @@ Modules (même système que `tools/CONTRACT.md`) : `magneta` (planète et chaîn
 
 ## Niveaux des bâtiments
 
-Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2 à 6, fabriqués par Duo Stars avec ses châssis et cartes de commande (champ `tiers` de la fiche, `prototypes/world.lua` ; règles dans `..\duo-stars\docs\ADDONS.md`). Les sciences sont celles de Duo Stars : le niveau 2 demande le pack vert, donc **aucun niveau 2 à l'acte I** ; on les recherche sur Nauvis et on les rapporte à l'acte III. Un niveau garde l'énergie de son bâtiment (le séchoir à feuilles reste à combustible) et ses conditions de surface (la cire perdue reste sur Waxo). Les niveaux prennent une teinte douce de leur couleur.
+Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2 à 6, fabriqués par Duo Stars avec ses châssis et cartes de commande (champ `tiers` de la fiche, `prototypes/world.lua` ; règles dans `..\duo-stars\docs\ADDONS.md`). Les sciences sont celles de Duo Stars : le niveau 2 demande le pack vert, donc **pas de niveau 2 prévu à l'acte I** (la science verte est faisable sur Magneta, mais rien ne la demande) ; on les recherche sur Nauvis et on les rapporte à l'acte III. Un niveau garde l'énergie de son bâtiment (le séchoir à feuilles reste à combustible) et ses conditions de surface (la cire perdue reste sur Waxo). Les niveaux prennent une teinte douce de leur couleur.
 
 | Groupe (une recherche par niveau) | Bâtiments | Sciences |
 | --- | --- | --- |
@@ -228,10 +228,12 @@ Décidé le 22 décembre 2026, après les premières heures de jeu à deux. **Au
 
 Retirés : tournesol, coco et charbon de coque, jasmin, cire de colza, bougies en cire d'abeille, propolis, mèches calibrées fines et moyennes, refroidisseur, second choix et recyclage, bougies de paraffine autres que la sculptée. Leurs prototypes sont **cachés, pas supprimés**, et leurs recettes restent débloquées hors de vue (une machine s'arrête si sa recette est verrouillée) : dans une partie en cours, les machines déjà posées marchent encore. Les anciennes recettes `-local` et `-precise` passent à la recette normale (`migrations/wax-o_0.6.0.json`). Pour `twin-report.py`, utiliser `--as-dumped` : les prérequis changent dans `path.lua`.
 
-Le carburant de navette se met en bonbonne dans le réacteur à biodiesel : la machine d'assemblage 2, seule à prendre un fluide avant, demande le pack vert, donc Nauvis.
+Le carburant de navette se met en bonbonne dans le réacteur à biodiesel : la machine d'assemblage 2, seule à prendre un fluide avant, demande la science verte et le bronze. Les deux sont faisables sur Magneta (il faut seulement 10 briques de Waxo pour le four à alliage), mais c'est un détour.
 
 ### Ce que devient chaque ligne de Magneta
-Volants d'inertie et transformateurs vont dans la navette ; le magnétomètre et le ferrofluide dans son guidage.
+Volants d'inertie et transformateurs vont dans la navette ; le magnétomètre et le ferrofluide dans son guidage. Depuis la 0.6.1, les volants se posent aussi sur Nauvis, et nulle part ailleurs (les autres planètes ont les accumulateurs) : emportés dans la navette, ils gardent le courant des premiers panneaux solaires de Nauvis. Leurs paliers ne se font que sur Magneta. Un Relais sur Nauvis (objets ou courant) a été écarté.
+
+**Grande bobine de champ** (`magneta-big-field-coil`, 5×5, 0.6.1) : 1,6 MW à minuit (quatre bobines), 1,2 MW à midi (six bobines), 2,4 MW dans un grand orage. Deux bobines de champ, deux transformateurs et dix aciers ; recherche `magneta-big-field-coil` (60 × 25 s, rouge + boussole) après la Haute tension. Elle n'est pas sur le chemin de la navette : elle remplace les longues rangées de bobines, car Waxo saute à midi, quand le surplus de Magneta tombe de moitié. Équilibrage : table `COILS` de `scripts/magneta.lua`.
 
 ### Chiffres de l'acte I (mesurés sur le dump de la 0.6.0)
 | | Waxo avant | Waxo après | Magneta |

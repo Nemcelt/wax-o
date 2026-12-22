@@ -213,9 +213,9 @@ local MAGNETA_PARTS = {
   "magneta-levitation-pack", "magneta-levitron", "magneta-magnetic-bearing", "magneta-transformer",
 }
 local MAGNETA_MACHINES = {
-  "magneta-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator", "magneta-coil-winder",
+  "magneta-field-coil", "magneta-big-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator", "magneta-coil-winder",
   "magneta-magnetizer", "magneta-ferrofluid-basin", "magneta-sintering-furnace", "magneta-levitation-melter",
-  "magneta-flywheel", "magneta-magnetometer", "magneta-transformer-station",
+  "magneta-magnetometer", "magneta-transformer-station",  -- flywheels also go on Nauvis: prototypes/exchange_updates.lua
 }
 local function magneta_only()
   local parts, recipes, entities = {}, {}, {}

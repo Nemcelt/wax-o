@@ -28,9 +28,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 RAW = os.path.join(HERE, "build", "raw", "magneta_buildings")
 LINE = 8
+# buildings whose icon is also the picture of the research that unlocks them
+TECH_ICONS = {"magneta-big-field-coil"}
 
-NAMES = ["magneta-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator", "magneta-coil-winder",
-         "magneta-magnetizer", "magneta-ferrofluid-basin", "wax-o-twin-relay-magneta", "wax-o-twin-relay-wax-o"]
+NAMES = ["magneta-field-coil", "magneta-big-field-coil", "magneta-induction-furnace", "magneta-magnetic-separator",
+         "magneta-coil-winder", "magneta-magnetizer", "magneta-ferrofluid-basin", "wax-o-twin-relay-magneta", "wax-o-twin-relay-wax-o"]
 
 
 def load(path):
@@ -147,6 +149,8 @@ def icons(names):
         if os.path.exists(path):
             img = mg.fit_square(Image.open(path).convert("RGBA"))
             mg.save(mg.shrink(img, 64), f"icons/{name}.png")
+            if name in TECH_ICONS:
+                mg.save(mg.shrink(img, 256), f"technology/{name}.png")
 
 
 def beauty(names):

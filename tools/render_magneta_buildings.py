@@ -760,6 +760,59 @@ def field_coil(rng, t, spark):
     return spindle
 
 
+def lodestone_spindle(x, y, z, r, h, rng, seams=4):
+    """A faceted black glass lodestone on an iron foot, violet seams."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=r, radius2=r * 0.18, depth=h)
+    for v in bm.verts:
+        v.co.x += rng.uniform(-0.02, 0.02)
+        v.co.y += rng.uniform(-0.02, 0.02)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z + h / 2))
+    c.mesh_object("spindle", bm, black_glass(), smooth=False)
+    seam = emissive("glow-violet-seam", VIOLET, 1.6)
+    for k in range(seams):
+        a = 2 * math.pi * k / seams + 0.3
+        rod((x + r * 0.85 * math.cos(a), y + r * 0.85 * math.sin(a), z + 0.12),
+            (x + r * 0.25 * math.cos(a), y + r * 0.25 * math.sin(a), z + h * 0.9), 0.013, seam, segments=6)
+    cyl_at(r * 1.5, 0.1, (x, y, z + 0.05), iron(), segments=8)
+
+
+def big_field_coil(rng, t, spark):
+    """Grande bobine de champ (5x5): four wound toroids in a clover, tied by
+    copper bars to one tall lodestone; arcs run from it to every coil. The
+    whole model stays inside the selection box (back edge + height <= 2.5)."""
+    before = set(bpy.data.objects)
+    h = basalt_plinth(4.66, rng, step=0.2)
+    for o in set(bpy.data.objects) - before:
+        o.location.y -= 0.12  # the plinth's own height must fit too
+    cy, zc, R, r = -0.55, 0.9, 0.73, 0.22
+    corners = [(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
+    for sx, sy in corners:
+        x, y = sx * 1.22, cy + sy * 0.98
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            foot = Vector((x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), h))
+            prism(0.11, 0.08, tuple(foot), iron(), sides=8)
+            rod(foot + Vector((0, 0, 0.05)), (x + R * math.cos(a), y + R * math.sin(a), zc - r * 0.9), 0.055, iron())
+        torus(R, r, (x, y, zc), winding("clover-wire", "angle", 52), segments=160, minor_segments=32)
+        for k in range(6):
+            a = (k + 0.5) * math.pi / 3
+            torus(r * 1.08, 0.04, (x + R * math.cos(a), y + R * math.sin(a), zc), iron(),
+                  rotation=(math.pi / 2, 0, a + math.pi / 2), segments=48, minor_segments=8)
+        torus(R, 0.055, (x, y, zc + r + 0.01), steel(), segments=128)
+        lodestone_spindle(x, y, h, 0.17, 1.05, rng)
+        curve_path([(sx * 0.72, cy + sy * 0.55, zc + 0.05), (sx * 0.4, cy + sy * 0.3, zc + 0.2),
+                    (sx * 0.14, cy + sy * 0.1, zc + 0.1)], 0.05, copper(), "bus")
+    lodestone_spindle(0, cy, h, 0.3, 2.1, rng)
+    torus(0.36, 0.06, (0, cy, zc + 0.1), copper())
+    light((0, cy, zc + 1), 45, VIOLET, 0.5)
+    # working: one aurora curtain over the clover, an arc from the lodestone to each coil
+    aurora([(-2.1, cy - 0.2, zc + 0.3), (-0.7, cy + 0.4, zc + 0.5), (0.7, cy - 0.3, zc + 0.5),
+            (2.1, cy + 0.2, zc + 0.3)], 1.1, t, "aurora-a")
+    for sx, sy in corners:
+        arc((0, cy, h + 1.7), (sx * 0.85, cy + sy * 0.75, zc + 0.25), spark, "violet" if sx > 0 else "green")
+
+
 def induction_furnace(rng, t, spark):
     """Four à induction (3x3): a refractory crucible inside a water-cooled
     copper coil on a tilting frame; capacitor rack and cabinet behind, ingot
@@ -1333,6 +1386,7 @@ def relay_wax_o(rng, t, spark):
 # name: (build, size, canvas tiles, moving parts (colour frames), glow frames)
 BUILDINGS = {
     "magneta-field-coil": (field_coil, 3, 8, False, True),
+    "magneta-big-field-coil": (big_field_coil, 5, 9, False, True),
     "magneta-induction-furnace": (induction_furnace, 3, 8, False, True),
     "magneta-magnetic-separator": (magnetic_separator, 4, 10, True, True),
     "magneta-coil-winder": (coil_winder, 3, 8, True, False),

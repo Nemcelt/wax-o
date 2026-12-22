@@ -26,9 +26,16 @@ local function state()
   return storage.bees
 end
 
-local function set_enabled(entity, on)
+--- Runs or stops a machine. A stopped one says why (`reason`, a key of
+--- [wax-o-bees]) instead of the game's "disabled by script".
+local function set_enabled(entity, on, reason)
   local ok = pcall(function() entity.disabled_by_script = not on end)
   if not ok then pcall(function() entity.active = on end) end
+  if on then
+    entity.custom_status = nil
+  else
+    entity.custom_status = {diode = defines.entity_status_diode.yellow, label = {"wax-o-bees." .. reason}}
+  end
 end
 
 local function track(entity)
@@ -66,7 +73,7 @@ local function update_hives()
     else
       local flowers = count_flowers(hive)
       s.flowers[id] = flowers
-      set_enabled(hive, flowers > 0)
+      set_enabled(hive, flowers > 0, "no-flowers")
       local recipe = hive.get_recipe()
       if flowers > 0 and recipe and hive.status == defines.entity_status.working then
         local craft_ticks = recipe.energy * 60 / hive.crafting_speed
@@ -106,7 +113,7 @@ local function follow_sun()
     if not melter.valid then
       s.solar[id] = nil
     else
-      set_enabled(melter, is_day(melter.surface))
+      set_enabled(melter, is_day(melter.surface), "waits-for-day")
     end
   end
 end

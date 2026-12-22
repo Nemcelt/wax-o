@@ -60,6 +60,10 @@ function M.on_tick(check, tick)
   local lonely = t.alone.crafting_progress
   -- (the hive works at its base rate until the script's first pass, at most 5 s)
   check(lonely < 0.1, "bees: a hive with no flower stops", string.format("%.2f", lonely))
+  local status = t.alone.custom_status
+  check(status ~= nil and type(status.label) == "table" and status.label[1] == "wax-o-bees.no-flowers",
+        "bees: the stopped hive says it has no flowers")
+  check(t.hive.custom_status == nil, "bees: the working hive shows its normal status")
 end
 
 return M

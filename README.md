@@ -43,7 +43,7 @@ Every candle-making step follows real craft, checked by a professional candle ma
 
 A huge magnetic field: a green and violet aurora shines day and night over dunes of black sand, ferrofluid lakes bristle with spikes and lodestones stand everywhere. Nothing burns here, but there is no shortage of current.
 
-- Magnetite, monazite and mica; field coils whose output follows the magnetic storms, stronger at night.
+- Magnetite, monazite and mica; field coils, small and big, whose output follows the magnetic storms, stronger at night.
 - Its own machines, the **Compass pack**, and its own logistics: coil pylons, great pylon, aurora lamp, shielded crates, electromagnetic inserter, basalt wall.
 - Filing crawlers and colossi live in nests far from the start. No attack in the first 35 minutes; then raids on working electric machines, more at night, bigger in a great storm.
 

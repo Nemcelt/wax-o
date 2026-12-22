@@ -2,17 +2,22 @@
 --   The aurora follows Magneta's day and night: calm at noon, strongest at
 --   midnight. Now and then a great storm rises and lasts a few minutes.
 --   Every UPDATE ticks, each field coil on Magneta gets
---     PEAK * level,   level = (CALM + (1 - CALM) * aurora) * (1 + STORM_BOOST * storm)
+--     peak * (calm + (1 - calm) * aurora) * (1 + STORM_BOOST * storm)
+--   with its own peak and calm share (COILS): the big coil is steadier at noon.
 --   A field coil anywhere else produces nothing (the prototype makes 0 by itself).
--- The level is the same for every coil and is computed from the tick and the
+-- The storm is the same for every coil and is computed from the tick and the
 -- surface's daytime only, so it is deterministic in multiplayer.
--- remote: remote.call("wax-o", "magneta_storm_level") -> current level (0..1.5).
+-- remote: remote.call("wax-o", "magneta_storm_level") -> current level of a field coil (0..1.5).
 
 local M = {}
 
-local COIL = "magneta-field-coil"
-local PEAK = 400000          -- W at full aurora, without a great storm (1.5x in a great storm: 600 kW)
-local CALM = 0.5             -- share of PEAK at noon
+-- peak: W at full aurora, without a great storm (1.5x in a great storm: the
+-- prototype's output limit); calm: share of the peak left at noon
+local COILS = {
+  ["magneta-field-coil"] = {peak = 400000, calm = 0.5},
+  ["magneta-big-field-coil"] = {peak = 1600000, calm = 0.75},
+}
+local COIL_NAMES = {"magneta-field-coil", "magneta-big-field-coil"}
 local STORM_BOOST = 0.5
 local STORM_WINDOW = 5 * 3600  -- ticks: one chance of a great storm per window
 local STORM_ODDS = 4           -- 1 window in 4
@@ -37,15 +42,15 @@ local function storm_at(tick)
   return math.sin(math.pi * t)
 end
 
-local function level_now()
+local function level_now(calm)
   local surface = magneta_surface()
   local daytime = surface and surface.daytime or 0.5
   local aurora = 0.5 - 0.5 * math.cos(2 * math.pi * daytime)  -- 0 at noon, 1 at midnight
-  return (CALM + (1 - CALM) * aurora) * (1 + STORM_BOOST * storm_at(game.tick))
+  return (calm + (1 - calm) * aurora) * (1 + STORM_BOOST * storm_at(game.tick))
 end
 
 local function add(entity)
-  if entity and entity.valid and entity.name == COIL then
+  if entity and entity.valid and COILS[entity.name] then
     state().coils[entity.unit_number] = entity
     entity.power_production = 0
   end
@@ -55,17 +60,17 @@ local function rescan()
   local coils = {}
   state().coils = coils
   for _, surface in pairs(game.surfaces) do
-    for _, entity in pairs(surface.find_entities_filtered{name = COIL}) do coils[entity.unit_number] = entity end
+    for _, entity in pairs(surface.find_entities_filtered{name = COIL_NAMES}) do coils[entity.unit_number] = entity end
   end
 end
 
 local function update()
   local s = state()
-  local level = level_now()
-  local production = PEAK * level / 60  -- J per tick
+  local production = {}  -- J per tick
+  for name, coil in pairs(COILS) do production[name] = coil.peak * level_now(coil.calm) / 60 end
   for id, entity in pairs(s.coils) do
     if entity.valid then
-      entity.power_production = entity.surface.name == "magneta" and production or 0
+      entity.power_production = entity.surface.name == "magneta" and production[entity.name] or 0
     else
       s.coils[id] = nil
     end
@@ -99,7 +104,7 @@ M.events = {
 }
 M.on_nth_tick = {[UPDATE] = function() update() end}
 M.remote = {
-  magneta_storm_level = function() return level_now() end,
+  magneta_storm_level = function() return level_now(COILS["magneta-field-coil"].calm) end,
 }
 
 return M

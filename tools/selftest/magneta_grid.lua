@@ -45,6 +45,22 @@ function M.on_init(check, surface)
   local station = entities["magneta-transformer-station"]
   check(station ~= nil and station.get_max_wire_distance() > 18, "the transformer station reaches further than a substation")
 
+  -- flywheels go on Magneta and Nauvis, on no other planet or satellite
+  local sites = {}
+  for name, place in pairs(prototypes.space_location) do
+    if place.type == "planet" then
+      local fits = true
+      for _, condition in pairs(entities["magneta-flywheel"].surface_conditions or {}) do
+        local value = (place.surface_properties or {})[condition.property]
+                      or prototypes.surface_property[condition.property].default_value
+        if value < condition.min or value > condition.max then fits = false end
+      end
+      if fits then table.insert(sites, name) end
+    end
+  end
+  table.sort(sites)
+  check(table.concat(sites, ",") == "magneta,nauvis", "flywheels go on Magneta and Nauvis only", table.concat(sites, ","))
+
   local techs = game.forces.player.technologies
   local shuttle = techs["magneta-shuttle"]
   for _, name in pairs({"magneta-flywheels", "magneta-magnetometry", "magneta-high-voltage"}) do
