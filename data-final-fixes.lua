@@ -37,3 +37,30 @@ for name, tech in pairs(data.raw.technology) do
     tech.icon_size = nil
   end
 end
+
+-- Selection lists (inserter conditions, filters, requests) hide an item until a
+-- recipe that makes it is unlocked; only the results of ore patches are always
+-- listed. What is picked from a plant or a rock (seeds, flowers, rushes, mica...)
+-- stayed out of the lists, so it is always shown.
+local function is_ours(name)
+  return string.find(name, "^wax%-o%-") ~= nil or string.find(name, "^magneta%-") ~= nil
+end
+
+local gathered = {}
+for _, kind in pairs({"plant", "tree", "simple-entity", "resource"}) do
+  for _, source in pairs(data.raw[kind] or {}) do
+    local minable = source.minable
+    if minable and not source.hidden then
+      if minable.result then gathered[minable.result] = true end
+      for _, result in pairs(minable.results or {}) do gathered[result.name] = true end
+    end
+  end
+end
+for kind in pairs(defines.prototypes.item) do
+  for name, item in pairs(data.raw[kind] or {}) do
+    if gathered[name] and is_ours(name) and not item.hidden then
+      item.flags = item.flags or {}
+      table.insert(item.flags, "always-show")
+    end
+  end
+end

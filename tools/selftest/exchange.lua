@@ -30,6 +30,21 @@ function M.on_init(check, surface)
     check(recipe == nil or recipe.hidden, "exchange: " .. name .. " is gone")
   end
 
+  -- harvests are listed in conditions and filters, whatever is researched
+  local shown, missing = 0, {}
+  for _, entity in pairs(prototypes.entity) do
+    if entity.type == "plant" or entity.type == "simple-entity" then
+      for _, product in pairs(not entity.hidden and entity.mineable_properties.products or {}) do
+        local item = product.type == "item" and prototypes.item[product.name]
+        if item and not item.hidden and (string.find(item.name, "^wax%-o%-") or string.find(item.name, "^magneta%-")) then
+          if item.has_flag("always-show") then shown = shown + 1 else table.insert(missing, item.name) end
+        end
+      end
+    end
+  end
+  check(shown > 10 and #missing == 0, "exchange: harvests always show in selection lists", shown .. " shown, missing: " .. table.concat(missing, ", "))
+  check(prototypes.item["wax-o-rapeseed"].has_flag("always-show"), "exchange: rapeseed can be picked in a condition")
+
   -- the first repair turret, on the two planets, with nothing from Nauvis
   local field = prototypes.recipe["wax-o-twin-repair-turret"]
   check(field ~= nil and not needs("wax-o-twin-repair-turret", "advanced-circuit"), "exchange: field repair turret recipe")
