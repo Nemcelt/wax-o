@@ -1,0 +1,15 @@
+{
+  "recipe": [
+    ["wax-o-fresh-crackling-candle-precise", "wax-o-fresh-crackling-candle"],
+    ["wax-o-fresh-candle-rose-precise", "wax-o-fresh-candle-rose"],
+    ["wax-o-fresh-candle-blue-precise", "wax-o-fresh-candle-blue"],
+    ["wax-o-fresh-candle-yellow-precise", "wax-o-fresh-candle-yellow"],
+    ["wax-o-fresh-candle-green-precise", "wax-o-fresh-candle-green"],
+    ["wax-o-honey-house-local", "wax-o-honey-house"],
+    ["wax-o-huller-local", "wax-o-huller"],
+    ["wax-o-blending-kettle-local", "wax-o-blending-kettle"],
+    ["wax-o-dipping-carousel-local", "wax-o-dipping-carousel"],
+    ["wax-o-curing-cabinet-local", "wax-o-curing-cabinet"],
+    ["wax-o-candle-recycler-local", "wax-o-candle-recycler"]
+  ]
+}

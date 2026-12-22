@@ -20,7 +20,7 @@ This repository holds the source code; the mod on the portal is the one to play.
 
 At the start, the first player chooses Waxo or Magneta and the next one lands on the other. Each player respawns on their own planet until you leave together for Nauvis.
 
-**Waxo makes no electricity. Magneta has no fuel, no organics and no wax.** Each planet needs parts from the other, with costlier local fallbacks so nobody is ever stuck, and four duo milestones need both science packs. Even the shuttles to Nauvis need a part from the other planet: you leave together.
+**Waxo makes no electricity. Magneta has no fuel, no organics and no wax.** Each planet needs parts from the other: Waxo builds its machines with Magneta's motors, magnets and thermostats, Magneta works better with Waxo's thread, wax and grease. Four duo milestones need both science packs. Even the shuttles to Nauvis need a part from the other planet: you leave together.
 
 ## Waxo, the candle planet
 

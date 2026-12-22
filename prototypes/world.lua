@@ -98,23 +98,23 @@ local waxo_tiers = concat(
   tiers("wax-o-candle-making", {
     {"wax-o-melter", "wax-o-induction-melter", trade = "heat"},
     {"wax-o-pouring-line", "wax-o-precision-pouring-line", trade = "mechanics"},
-    {"wax-o-dipping-carousel", trade = "mechanics"}, {"wax-o-blending-kettle", trade = "fluids"},
-    {"wax-o-wax-cooler", trade = "fluids"}, {"wax-o-curing-cabinet", trade = "heat"},
-    {"wax-o-spinning-mill", trade = "mechanics"}, {"wax-o-candle-recycler", trade = "mechanics"},
+    {"wax-o-blending-kettle", trade = "fluids"}, {"wax-o-curing-cabinet", trade = "heat"},
+    {"wax-o-spinning-mill", trade = "mechanics"},
   }),
-  -- seeds, oils and plant waxes; the copra dryer and the charcoal kiln stay burners
+  -- seeds, oils and plant waxes
   tiers("wax-o-oils", {
     {"wax-o-huller", trade = "mechanics"}, {"wax-o-screw-press", trade = "mechanics"},
     {"wax-o-oil-refinery", trade = "fluids"}, {"wax-o-hydrogenator", trade = "fluids"},
-    {"wax-o-winterisation-tank", trade = "fluids"}, {"wax-o-electrolyser", trade = "fluids"},
+    {"wax-o-electrolyser", trade = "fluids"},
     {"wax-o-biodiesel-reactor", trade = "fluids"}, {"wax-o-honey-house", trade = "mechanics"},
     {"wax-o-fermenter", trade = "fluids"}, {"wax-o-still", trade = "fluids"},
-    {"wax-o-copra-dryer", trade = "heat"}, {"wax-o-charcoal-kiln", trade = "heat"},
   }),
   -- act III: paraffin refining and the lost-wax foundry (Waxo only, like their tier 1)
   tiers("wax-o-lost-wax", {
     {"wax-o-vacuum-column", trade = "fluids"}, {"wax-o-dewaxer", trade = "fluids"},
     {"wax-o-lost-wax-foundry", trade = "heat"},
+    -- carnauba and the sculpted candle: also act III (prototypes/path.lua); the dryer stays a burner
+    {"wax-o-copra-dryer", trade = "heat"}, {"wax-o-dipping-carousel", trade = "mechanics"},
   }, ACT_III)
 )
 

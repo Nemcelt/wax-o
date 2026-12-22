@@ -32,6 +32,9 @@ end
 
 -- The first steps: trigger technologies over the starting recipes of the core and modules.
 require("prototypes.progression")
+-- What every research and line is for: retired lines, order of the path, parts
+-- from the other planet.
+require("prototypes.path")
 require("prototypes.tips")
 -- tips for the twin planets (Magneta, the Relay, solo mode), when present
 do

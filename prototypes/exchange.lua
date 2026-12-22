@@ -11,8 +11,7 @@
 --     grease; Magneta gets "noble" recipes with them, faster or cheaper than its
 --     own fallbacks (mica, ferrofluid).
 --   * Wax-O builds better machines with Magneta parts (motors, ferrite magnets,
---     thermostats, coils); each one keeps a local recipe four times dearer, so a
---     player whose twin is behind is slowed, never stuck.
+--     thermostats, coils): see prototypes/path.lua.
 --   * Three duo milestones (red + candle pack + compass pack): first contact,
 --     regular exchange, the great departure. Both planets leave by shuttle, each
 --     needing a part only the other one makes.
@@ -134,14 +133,6 @@ end
 -- A new recipe unlocked by the same technologies as another one.
 local function unlock_like(original, recipe_name)
   for _, tech in pairs(unlocking_techs(original)) do add_unlock(tech, recipe_name) end
-end
-
-local function add_prerequisite(tech_name, prerequisite)
-  local tech = data.raw.technology[tech_name]
-  if not (tech and data.raw.technology[prerequisite]) then return end
-  tech.prerequisites = tech.prerequisites or {}
-  for _, p in pairs(tech.prerequisites) do if p == prerequisite then return end end
-  table.insert(tech.prerequisites, prerequisite)
 end
 
 -- Icon of an item (its own icon or its first layer), for overlays.
@@ -352,41 +343,7 @@ add_noble("exchange", recipe{name = "magneta-ferrofluid-oleic",
 
 ---------------------------------------------------------------- 4. Magneta's parts on Wax-O
 
--- A machine recipe takes Magneta parts; a local recipe, four times dearer and
--- twice as long, stays for a player whose twin is behind.
-local function with_parts(recipe_name, parts)
-  local original = data.raw.recipe[recipe_name]
-  if not original then return end
-  for _, part in pairs(parts) do
-    if not has_item(part.name) then return end
-  end
-  local fallback = table.deepcopy(original)
-  fallback.name = recipe_name .. "-local"
-  for _, stack in pairs(fallback.ingredients or {}) do stack.amount = stack.amount * require("prototypes.twin_balance").waxo_fallback end
-  fallback.energy_required = (original.energy_required or 0.5) * 2
-  local product = original.main_product or (original.results and original.results[1] and original.results[1].name)
-  fallback.localised_name = {"wax-o-exchange.local-build", {"?", {"entity-name." .. product}, {"item-name." .. product}}}
-  fallback.localised_description = {"wax-o-exchange.local-build-description"}
-  fallback.order = (data.raw.item[product] and data.raw.item[product].order or "z") .. "-local"
-  data:extend({fallback})
-  unlock_like(recipe_name, fallback.name)
-  for _, part in pairs(parts) do table.insert(original.ingredients, part) end
-end
-
--- the honey house's centrifugal extractor turns on an electric motor
-with_parts("wax-o-honey-house", {item("magneta-electric-motor", 2)})
--- a magnet across the seed chute catches stray iron before it breaks the huller
-with_parts("wax-o-huller", {item("magneta-ferrite-magnet", 2)})
--- the blending kettle stirs fragrance into the wax with a magnetic stirrer
-with_parts("wax-o-blending-kettle", {item("magneta-ferrite-magnet", 2)})
--- Magneta sends Waxo more kinds of parts than it receives: that is where the
--- more experienced player's extra work lies (docs/MAGNETA.md).
--- the dipping carousel turns its frames of wicks through the wax on a motor
-with_parts("wax-o-dipping-carousel", {item("magneta-electric-motor", 1)})
--- candles cure best at a steady temperature: the curing cabinet keeps it with a thermostat
-with_parts("wax-o-curing-cabinet", {item("magneta-thermostat", 1)})
--- a magnet pulls the steel wick tabs out of the scraps before the wax is melted again
-with_parts("wax-o-candle-recycler", {item("magneta-ferrite-magnet", 1)})
+-- Waxo's own machines take Magneta's parts: prototypes/path.lua.
 
 -- Electric pumps run on electric motors, not on combustion engines.
 do
@@ -483,7 +440,7 @@ if has_item("magneta-coil") and has_item("magneta-capacitor") and electric_varia
 } then table.insert(exchange_machines, "wax-o-induction-melter") end
 
 -- Precision pouring line: a thermostat holds the wax in its pouring window,
--- so the fine candles come out without frosting or sinkholes.
+-- so it pours faster.
 data:extend({{type = "recipe-category", name = "wax-o-precision-pouring"}})
 if has_item("magneta-thermostat") and electric_variant{
   name = "wax-o-precision-pouring-line", base = "wax-o-pouring-line", energy = "100kW", speed = 1.5,
@@ -493,25 +450,6 @@ if has_item("magneta-thermostat") and electric_variant{
   ingredients = {item("wax-o-pouring-line", 1), item("magneta-thermostat", 2), item("electronic-circuit", 2)},
 } then
   table.insert(exchange_machines, "wax-o-precision-pouring-line")
-  -- the fine candles, poured at the right temperature: no second choice
-  local fine = {"wax-o-fresh-crackling-candle"}
-  for _, colour in pairs({"rose", "blue", "yellow", "green"}) do table.insert(fine, "wax-o-fresh-candle-" .. colour) end
-  for _, name in pairs(fine) do
-    local original = data.raw.recipe[name]
-    if original then
-      local precise = table.deepcopy(original)
-      precise.name = name .. "-precise"
-      precise.categories = {"wax-o-precision-pouring"}
-      precise.category = nil
-      precise.results = {item(name, 1)}
-      precise.main_product = nil
-      precise.localised_name = {"wax-o-exchange.precise", {"item-name." .. name}}
-      precise.localised_description = {"wax-o-exchange.precise-description"}
-      precise.order = (data.raw.item[name] and data.raw.item[name].order or "z") .. "-precise"
-      data:extend({precise})
-      unlock_like(name, precise.name)
-    end
-  end
 end
 
 ---------------------------------------------------------------- 5. duo milestones
@@ -802,6 +740,3 @@ if waxo_silo and data.raw.planet["magneta"] then
     if magneta_recipe.main_product == "wax-o-shuttle-silo" then magneta_recipe.main_product = name end
   end
 end
-
--- the shuttle hull is sheathed in carnauba wax
-add_prerequisite("wax-o-shuttle", "wax-o-carnauba")

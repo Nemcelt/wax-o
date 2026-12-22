@@ -76,7 +76,7 @@ local flywheel = reskin("accumulator", "accumulator", FLYWHEEL, {
   -- holds more than a battery of the same size, and gives it back as fast
   energy_source = {
     type = "electric",
-    buffer_capacity = "8MJ",
+    buffer_capacity = "32MJ",
     usage_priority = "tertiary",
     input_flow_limit = "400kW",
     output_flow_limit = "400kW",

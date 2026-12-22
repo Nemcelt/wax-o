@@ -119,25 +119,27 @@ end
 
 -- Stored power: from tick 410 to 540 Magneta makes nothing and has two full
 -- flywheels (400 kW each) by its Relay. Waxo must get their 800 kW, less the loss.
-local STORED_FROM, STORED_TO, FLYWHEELS_W = 410, 540, 800e3
+-- They are built well before: the Relay looks for new ones every 300 ticks.
+local BUILT, STORED_FROM, STORED_TO, FLYWHEELS_W = 100, 410, 540, 800e3
 local steady_tick = T.every_tick
 T.every_tick = function(tick)
   steady_tick(tick)
   local test = storage.twin_test
   local sink, source = test and test["wax-o"], test and test["magneta"]
   if not (sink and sink.valid and source and source.valid and remote.interfaces["wax-o"]) then return end
-  if tick == STORED_FROM then
+  if tick == BUILT then
+    test.flywheels = {}
+    local p = remote.call("wax-o", "twin_relays").magneta.position
+    for _, dy in pairs({-2.5, 2.5}) do
+      table.insert(test.flywheels, source.surface.create_entity{
+        name = "magneta-flywheel", position = {p.x + 3.5, p.y + dy}, force = "player"})
+    end
+  elseif tick == STORED_FROM then
     remote.call("wax-o", "twin_set_power_cap", STEADY_CAP)
     test.production = source.power_production
     source.power_production, source.energy = 0, 0
     sink.electric_interface_mode = defines.electric_interface_mode.primary_input
-    test.flywheels = {}
-    local p = remote.call("wax-o", "twin_relays").magneta.position
-    for _, dy in pairs({-2.5, 2.5}) do
-      local flywheel = source.surface.create_entity{name = "magneta-flywheel", position = {p.x + 3.5, p.y + dy}, force = "player"}
-      flywheel.energy = 8e6
-      table.insert(test.flywheels, flywheel)
-    end
+    for _, flywheel in pairs(test.flywheels) do flywheel.energy = 8e6 end
   elseif test.flywheels and tick == STORED_FROM + 30 then  -- let the buffers settle
     test.stored = {ticks = 0, empty = 0, start = sink.energy, last = sink.energy, before = 0}
     for _, flywheel in pairs(test.flywheels) do test.stored.before = test.stored.before + flywheel.energy end

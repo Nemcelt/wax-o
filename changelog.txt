@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+Date: 2026-12-22
+  Changes:
+    - The way to the shuttle is simpler on Waxo: every line now serves a later step. Sunflower, coconut and jasmine are gone; carnauba and dipping wait for the return to Waxo.
+    - Waxo's machines are built with Magneta's motors, magnets, thermostats and coils.
+    - Both shuttles use what their planet makes: beeswax, hulls and glycerine on Waxo; flywheels, the magnetometer and ferrofluid on Magneta.
+    - Flywheels store four times as much energy (32 MJ).
+---------------------------------------------------------------------------------------------------
 Version: 0.5.4
 Date: 2026-12-22
   Features:

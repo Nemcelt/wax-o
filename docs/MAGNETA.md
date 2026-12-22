@@ -141,19 +141,19 @@ Modules (même système que `tools/CONTRACT.md`) : `magneta` (planète et chaîn
 
 ## Niveaux des bâtiments
 
-Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2 à 6, fabriqués par Duo Stars avec ses châssis et cartes de commande (champ `tiers` de la fiche, `prototypes/world.lua` ; règles dans `..\duo-stars\docs\ADDONS.md`). Les sciences sont celles de Duo Stars : le niveau 2 demande le pack vert, donc **aucun niveau 2 à l'acte I** ; on les recherche sur Nauvis et on les rapporte à l'acte III. Un niveau garde l'énergie de son bâtiment (le séchoir à coprah et le four à charbon restent à combustible) et ses conditions de surface (la cire perdue reste sur Waxo). Les niveaux prennent une teinte douce de leur couleur.
+Décidé le 4 novembre 2026. Les machines des deux planètes ont leurs niveaux 2 à 6, fabriqués par Duo Stars avec ses châssis et cartes de commande (champ `tiers` de la fiche, `prototypes/world.lua` ; règles dans `..\duo-stars\docs\ADDONS.md`). Les sciences sont celles de Duo Stars : le niveau 2 demande le pack vert, donc **aucun niveau 2 à l'acte I** ; on les recherche sur Nauvis et on les rapporte à l'acte III. Un niveau garde l'énergie de son bâtiment (le séchoir à feuilles reste à combustible) et ses conditions de surface (la cire perdue reste sur Waxo). Les niveaux prennent une teinte douce de leur couleur.
 
 | Groupe (une recherche par niveau) | Bâtiments | Sciences |
 | --- | --- | --- |
-| Atelier de bougies `wax-o-candle-making` | Fondoir → fondoir à induction, ligne de coulée → ligne au thermostat (les niveaux suivants partent de la version électrique), carrousel de trempage, marmite de mélange, refroidisseur de cire, étuve de cure, filature à mèches, recycleur de bougies | Duo (vert dès le niveau 2) |
-| Huiles et cires végétales `wax-o-oils` | Décortiqueuse, presse à vis, raffinerie d'huile, hydrogénateur, cuve de winterisation, électrolyseur, réacteur à biodiesel, miellerie, fermenteur, alambic, séchoir à coprah, four à charbon | Duo |
-| Cire perdue `wax-o-lost-wax` | Colonne sous vide, déshuileuse, fonderie à la cire perdue | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
+| Atelier de bougies `wax-o-candle-making` | Fondoir → fondoir à induction, ligne de coulée → ligne au thermostat (les niveaux suivants partent de la version électrique), marmite de mélange, étuve de cure, filature à mèches | Duo (vert dès le niveau 2) |
+| Huiles et cires végétales `wax-o-oils` | Décortiqueuse, presse à vis, raffinerie d'huile, hydrogénateur, électrolyseur, réacteur à biodiesel, miellerie, fermenteur, alambic | Duo |
+| Cire perdue `wax-o-lost-wax` | Colonne sous vide, déshuileuse, fonderie à la cire perdue, séchoir à feuilles, carrousel de trempage | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
 | Ateliers magnétiques `magneta-magnetics` | Four à induction, séparateur magnétique à tambour, bobineuse, aimanteur, bassin de ferrofluide | Duo |
 | Frittage et lévitation `magneta-field` | Four de frittage, creuset froid à lévitation | Après Lumen : `{1, 4, 4, 5, 5, 6}` |
 
 Depuis le 5 novembre 2026, chaque famille dit aussi son **métier** (champ `trade`, voir « Refonte de Nauvis » plus bas) : chaque niveau demande en plus la pièce métier de Duo Stars de son niveau.
 
-Sans niveaux : la ruche et le cérificateur solaire (pilotés par script), la bobine de champ (sa production vient du script), le châssis d'enfleurage et le moulin à pigments (petits débits), le Relais et les silos. Les recherches de niveaux portent le badge de leur planète en bas à gauche (le numéro du niveau est en bas à droite).
+Sans niveaux : la ruche et le cérificateur solaire (pilotés par script), la bobine de champ (sa production vient du script), le moulin à pigments (petit débit), le Relais et les silos. Les recherches de niveaux portent le badge de leur planète en bas à gauche (le numéro du niveau est en bas à droite).
 
 ## Matrice des échanges
 
@@ -187,17 +187,17 @@ Quand la recette de Magneta existe, la recette noble en est une copie modifiée 
 | `magneta-ferrofluid-oleic` | 5 poudre de ferrite + 1 graisse → 50 ferrofluide (l'acide oléique du colza) | Échange régulier |
 
 ### Ce que Waxo prend à Magneta
-| Pièce | Où | Repli local |
-| --- | --- | --- |
-| Moteur électrique ×2 | Miellerie (extracteur centrifuge) | `wax-o-honey-house-local` |
-| Moteur électrique ×1 | Pompe (`wax-o-pump-motor`, au lieu du moteur à explosion) | La pompe normale |
-| Aimant de ferrite ×2 | Décortiqueuse (aimant qui attrape le fer dans les graines) | `wax-o-huller-local` |
-| Aimant de ferrite ×2 | Bouilloire de mélange (agitateur magnétique) | `wax-o-blending-kettle-local` |
-| Bobine ×4 + condensateur ×2 | **Fondoir à induction** `wax-o-induction-melter` (électrique, vitesse 2, sans fumée) | Le fondoir à combustible |
-| Thermostat ×2 | **Ligne de coulée au thermostat** `wax-o-precision-pouring-line` (électrique, vitesse 1,5) : les bougies fines (parfumées, crépitante) en `-precise` sans second choix | La ligne de coulée à combustible (10 % de second choix) |
-| Boussole ×1 | Système de guidage de la navette | Aucun (rendez-vous) |
+Depuis la 0.6.0, les pièces de Magneta remplacent une partie de l'acier, des engrenages et des circuits des machines de Waxo, **sans version locale** (table `MACHINES` de `prototypes/path.lua`).
 
-Repli local : mêmes ingrédients que la recette d'origine ×4 (`waxo_fallback` dans `prototypes/twin_balance.lua`), temps ×2, débloqué par la même recherche. Les deux machines électriques remplacent les anciennes par amélioration (`next_upgrade`).
+| Pièce | Machines |
+| --- | --- |
+| Moteur électrique | Raffinerie d'huile, hydrogénateur, filature, moulin à pigments, miellerie, réacteur à biodiesel, carrousel de trempage (×2), pompe (`wax-o-pump-motor`) |
+| Aimant de ferrite ×2 | Décortiqueuse, marmite de mélange |
+| Thermostat | Raffinerie d'huile (×2), hydrogénateur, alambic, étuve de cure, fermenteur, réacteur à biodiesel, **ligne de coulée au thermostat** (×2, électrique, vitesse 1,5) |
+| Bobine et condensateur | Électrolyseur (×2 et ×2), **fondoir à induction** (×4 et ×2, électrique, vitesse 2) |
+| Boussole ×1 | Système de guidage de la navette |
+
+Une machine n'est débloquée qu'après la recherche qui donne ses pièces (`magneta-magnetism` pour « Champs », `magneta-motors` pour le raffinage et la miellerie). Les deux machines électriques remplacent les anciennes par amélioration (`next_upgrade`).
 
 ### Jalons du duo (rouge + pack bougie + pack boussole)
 | Recherche | Coût | Prérequis | Débloque |
@@ -209,7 +209,38 @@ Repli local : mêmes ingrédients que la recette d'origine ×4 (`waxo_fallback` 
 ### Le grand départ
 - La navette se pose sur Waxo **ou** Magneta : propriété cachée `wax-o-twin-launch-site` (1 sur les deux planètes) au lieu de la pression de Waxo.
 - Waxo : le guidage demande une boussole de Magneta.
-- Magneta : `wax-o-shuttle-hull-magneta` (acier, mica, cuivre), `wax-o-shuttle-guidance-magneta` (circuits, fil isolé, boussole, 2 graisses de Waxo, 2 packs boussole), `wax-o-shuttle-silo-magneta` (10 coques, **10 carburants de Waxo**, 4 guidages, 40 acier, 10 électroaimants). Chaque navette demande donc une pièce de l'autre planète.
+- Magneta : `wax-o-shuttle-hull-magneta` (acier, mica, cuivre), `wax-o-shuttle-guidance-magneta` (au bassin de ferrofluide : circuits, fil isolé, boussole, magnétomètre, 50 ferrofluide, 2 graisses de Waxo, 2 packs boussole), `wax-o-shuttle-silo-magneta` (10 coques, **10 carburants de Waxo**, 4 guidages, 40 acier, 10 électroaimants, 10 aimants au néodyme, 4 transformateurs, 2 volants d'inertie). Chaque navette demande donc une pièce de l'autre planète.
+
+## Tout sert à la suite (0.6.0)
+
+Décidé le 22 décembre 2026, après les premières heures de jeu à deux. **Aucune ligne facultative** : ce qu'une recherche débloque sert à une étape suivante, aide à construire la planète, ou améliore ce qu'on utilise déjà. Et les deux planètes avancent au même rythme. Tout est dans `prototypes/path.lua`, chargé après les modules.
+
+### Ce que devient chaque ligne de Waxo
+| Ligne | Sert à |
+| --- | --- |
+| Soja | Cire des bougies fines ; ses coques font les panneaux de la navette ; ses bougies en pot font deux packs Chandelle au lieu d'un |
+| Colza | Biodiesel de la navette, graisse pour Magneta, fleurs des ruches |
+| Coton, lavande, couleurs, cure | Le pack Atelier (mèche tressée, cire parfumée versée directement) |
+| Miel | Hydromel → alcool → biodiesel → carburant des deux navettes |
+| Cire d'abeille | Coque de la navette, puis cire de fonderie et bougie sculptée |
+| Glycérine | Colle des panneaux |
+| Carnauba, trempage | **Au retour sur Waxo** (acte III) : cire de fonderie, bougie sculptée |
+
+Retirés : tournesol, coco et charbon de coque, jasmin, cire de colza, bougies en cire d'abeille, propolis, mèches calibrées fines et moyennes, refroidisseur, second choix et recyclage, bougies de paraffine autres que la sculptée. Leurs prototypes sont **cachés, pas supprimés**, et leurs recettes restent débloquées hors de vue (une machine s'arrête si sa recette est verrouillée) : dans une partie en cours, les machines déjà posées marchent encore. Les anciennes recettes `-local` et `-precise` passent à la recette normale (`migrations/wax-o_0.6.0.json`). Pour `twin-report.py`, utiliser `--as-dumped` : les prérequis changent dans `path.lua`.
+
+Le carburant de navette se met en bonbonne dans le réacteur à biodiesel : la machine d'assemblage 2, seule à prendre un fluide avant, demande le pack vert, donc Nauvis.
+
+### Ce que devient chaque ligne de Magneta
+Volants d'inertie et transformateurs vont dans la navette ; le magnétomètre et le ferrofluide dans son guidage.
+
+### Chiffres de l'acte I (mesurés sur le dump de la 0.6.0)
+| | Waxo avant | Waxo après | Magneta |
+| --- | ---: | ---: | ---: |
+| Recherches propres jusqu'au Grand départ | 24 | 19 | 13 |
+| Secondes de labo | 19 150 | 14 350 | 19 175 |
+| Déblocages | 124 | 80 | 36 |
+
+Les chapitres suivants sont l'historique : ils parlent de lignes retirées depuis.
 
 ## Rythme des deux planètes
 

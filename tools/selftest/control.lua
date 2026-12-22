@@ -22,12 +22,12 @@ local OUTPUT = defines.inventory.crafter_output or defines.inventory.assembling_
 -- A module's checks run only when the module is loaded (one of its prototypes exists).
 local MARKERS = {bees = "wax-o-beehive", coast = "wax-o-coconut-palm", workshop = "wax-o-cotton-plant",
                  logistics = "wax-o-ceresin-belt-splitter", departure = "wax-o-shuttle-silo",
-                 magneta = "magneta-field-coil", twin = "wax-o-twin-relay-wax-o", exchange = "wax-o-induction-melter",
+                 magneta = "magneta-field-coil", twin = "wax-o-twin-relay-wax-o", exchange = "wax-o-induction-melter", path = "wax-o-shuttle-silo",
                  magneta_enemies = "magneta-filing-crawler", magneta_logistics = "magneta-coil-pylon",
                  lostwax = "wax-o-lost-wax-foundry", magneta_field = "magneta-levitation-melter",
                  magneta_grid = "magneta-flywheel"}
 local modules = {}
-for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "magneta_grid", "lostwax", "magneta_field", "twin", "exchange"}) do
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "magneta_grid", "lostwax", "magneta_field", "twin", "exchange", "path"}) do
   local ok, module = pcall(require, name)
   if ok and type(module) == "table" then modules[name] = module end
 end
@@ -84,8 +84,8 @@ local CHAIN = {
   {"wax-o-screw-press", "wax-o-press-rapeseed", {{"wax-o-rapeseed", 20}}, {}, {fluid = "wax-o-crude-rapeseed-oil"}},
   {"wax-o-oil-refinery", "wax-o-refine-rapeseed-oil", {{"wax-o-bleaching-earth", 5}},
    {{"wax-o-crude-rapeseed-oil", 200}, {"water", 200}}, {fluid = "wax-o-rapeseed-oil"}},
-  {"wax-o-winterisation-tank", "wax-o-winterise-sunflower-oil", {}, {{"wax-o-crude-sunflower-oil", 200}},
-   {item = "wax-o-sunflower-wax"}},
+  {"wax-o-biodiesel-reactor", "wax-o-shuttle-fuel", {{"iron-plate", 10}}, {{"wax-o-biodiesel", 200}},
+   {item = "wax-o-shuttle-fuel"}},
   {"wax-o-electrolyser", "wax-o-electrolysis", {}, {{"water", 200}}, {fluid = "wax-o-hydrogen"}},
   {"wax-o-hydrogenator", "wax-o-hydrogenate-soy-oil", {{"wax-o-copper-catalyst", 5}},
    {{"wax-o-soy-oil", 200}, {"wax-o-hydrogen", 200}}, {item = "wax-o-soy-wax"}},
@@ -139,7 +139,7 @@ script.on_init(function()
   if not surface then write("wax-o-selftest.txt") return end
   local area = {{-128, -128}, {128, 128}}
   local wanted = {"wax-o-ozokerite", "iron-ore", "copper-ore", "stone", "wax-o-rushes",
-                  "wax-o-soy-plant", "wax-o-rapeseed-plant", "wax-o-sunflower-plant"}
+                  "wax-o-soy-plant", "wax-o-rapeseed-plant"}
   if script.active_mods["duo-stars"] then
     for _, ore in pairs({"duo-stars-tin-ore", "duo-stars-lead-ore", "duo-stars-quartz"}) do table.insert(wanted, ore) end
   end
@@ -240,7 +240,7 @@ script.on_init(function()
         end
       end
       local unlocks = 0
-      for _, e in pairs(tech.effects) do if e.type == "unlock-recipe" then unlocks = unlocks + 1 end end
+      for _, e in pairs(tech.effects) do if e.type == "unlock-recipe" and not e.hidden then unlocks = unlocks + 1 end end
       if name ~= "wax-o-curing" and name ~= "wax-o-colours" and name ~= "wax-o-biofuels" then
         check(unlocks <= 7, "small research step: " .. name, tostring(unlocks))
       end

@@ -1,7 +1,7 @@
 <#
   Builds the mod zip: dist\wax-o_<version>.zip, containing a single
   "wax-o_<version>" folder with only what the game needs (info.json,
-  changelog, thumbnail, the .lua files at the root, graphics, locale,
+  changelog, thumbnail, the .lua files at the root, graphics, locale, migrations,
   prototypes, scripts). Tools, docs, tests, art sources and build outputs are
   left out.
 
@@ -26,7 +26,7 @@ Remove-Item $zipPath -ErrorAction SilentlyContinue
 
 # What the game reads: these root files, the root .lua files and these folders.
 $rootFiles = @("info.json", "changelog.txt", "thumbnail.png", "LICENSE", "CREDITS.md")
-$folders = @("graphics", "locale", "prototypes", "scripts", "sound")
+$folders = @("graphics", "locale", "migrations", "prototypes", "scripts", "sound")
 $skippedNames = @("Thumbs.db", "desktop.ini", ".gitignore", ".gitattributes")
 $skippedExtensions = @(".py", ".pyc", ".blend", ".blend1", ".psd", ".kra", ".xcf", ".md")
 

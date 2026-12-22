@@ -5,8 +5,8 @@ local M = {}
 
 function M.on_init(check, surface)
   local items = prototypes.item
-  for _, name in pairs({"wax-o-calibrated-wick", "wax-o-dye-chips-rose", "wax-o-workshop-pack",
-                        "wax-o-fresh-candle-rose", "wax-o-scented-jar-candle-rose", "wax-o-second-choice-candle"}) do
+  for _, name in pairs({"wax-o-braided-wick", "wax-o-dye-chips-rose", "wax-o-workshop-pack",
+                        "wax-o-fresh-candle-rose", "wax-o-scented-jar-candle-rose"}) do
     check(items[name] ~= nil, "workshop item " .. name)
   end
   local fresh = items["wax-o-fresh-candle-rose"]
@@ -20,12 +20,12 @@ function M.on_init(check, surface)
   local accepts = false
   for _, input in pairs(lab and lab.lab_inputs or {}) do if input == "wax-o-workshop-pack" then accepts = true end end
   check(accepts, "labs accept the Workshop pack")
-  for _, tech in pairs({"wax-o-wicks", "wax-o-fragrance", "wax-o-colours", "wax-o-curing", "wax-o-recycling", "wax-o-workshop-science"}) do
+  for _, tech in pairs({"wax-o-wicks", "wax-o-fragrance", "wax-o-colours", "wax-o-curing", "wax-o-workshop-science"}) do
     check(game.forces.player.technologies[tech] ~= nil, "technology " .. tech)
   end
   local area = {{-160, -160}, {160, 160}}
   local wild = surface.count_entities_filtered{area = area, name = {"wax-o-cotton-plant", "wax-o-lavender-plant",
-    "wax-o-jasmine-plant", "wax-o-madder-plant", "wax-o-indigo-plant"}}
+    "wax-o-madder-plant", "wax-o-indigo-plant"}}
   check(wild > 0, "wild workshop plants on the plains", tostring(wild))
 end
 

@@ -73,7 +73,7 @@ On partage **une seule recherche** pour les deux planètes, et elle ne fait qu'u
 - [ ] Suivez les recherches qui s'ouvrent : elles mènent au **fondoir** et à la **ligne de coulée**.
 - [ ] Coulez vos premières bougies. **Dix bougies ouvrent le pack rouge**, pour les deux planètes : Magneta l'attend !
 - [ ] Posez un petit poteau à côté du **Relais** : c'est par là qu'arrive le courant de Magneta.
-- [ ] Plus loin, dans les plaines, récoltez à la main du soja, du colza et des tournesols : ce sont aussi des graines à semer.
+- [ ] Plus loin, dans les plaines, récoltez à la main du soja et du colza : ce sont aussi des graines à semer.
 
 ### Sur Magneta (lui)
 
@@ -92,7 +92,8 @@ On partage **une seule recherche** pour les deux planètes, et elle ne fait qu'u
 - Le Relais porte aussi le **courant**, dans un seul sens : de Magneta vers Waxo, avec 20 % de pertes. Waxo reçoit **2 MW** au début, **20 MW** après le jalon « Premier contact », puis **plus de limite** avec la recherche « Lien du Relais ». Le Relais ne prend que le courant dont Magneta n'a pas besoin.
 - Ouvrez le Relais pour voir combien de courant passe.
 - Waxo envoie du fil de coton, du papier paraffiné, des cartouches, de la graisse et plus tard le carburant de navette. Magneta envoie des moteurs, des aimants, des thermostats, des bobines, des condensateurs et des boussoles.
-- Il manque une pièce de l'autre ? Presque tout a une **version locale**, plus chère et plus lente. Seuls les jalons du duo et les navettes demandent vraiment l'autre planète : on part ensemble.
+- Les machines de Waxo se construisent avec les moteurs, aimants, thermostats et bobines de Magneta : gardez-en quelques-uns d'avance dans le Relais.
+- Les jalons du duo et les navettes demandent aussi l'autre planète : on part ensemble.
 
 ## 6. Signaler un bug
 

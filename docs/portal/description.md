@@ -12,7 +12,7 @@ Requires **Duo Stars** and **Space Age**. Made for two players; a solo mode lets
 
 ## Two planets, two players
 
-The first player chooses Waxo or Magneta, the next one lands on the other. **Waxo makes no electricity. Magneta has no fuel, no organics and no wax.** Each planet needs parts from the other, four duo milestones need both science packs, and even the shuttles to Nauvis need a part from the other planet: you leave together.
+The first player chooses Waxo or Magneta, the next one lands on the other. **Waxo makes no electricity. Magneta has no fuel, no organics and no wax.** Each planet needs parts from the other: Waxo builds its machines with Magneta's motors, magnets and thermostats, Magneta works better with Waxo's thread, wax and grease. Four duo milestones need both science packs, and even the shuttles to Nauvis need a part from the other planet: you leave together.
 
 ## Waxo, the candle planet
 
