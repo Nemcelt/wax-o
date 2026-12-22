@@ -16,12 +16,14 @@ local S = lib.sprites
 -- then percent) is what decides how many bullets they take, so it is tuned
 -- with the health. Shots to kill at zero research, firearm (5) / piercing (8):
 --   crawler   ~6 / 4    (vanilla small biter 3 / 2, medium 84 / 21)
---   colossus  ~2250 / 375 (vanilla big biter 2084 / 834)
+--   colossus  ~93 / 47    (vanilla medium biter 84 / 21). Act I only has
+--             firearm rounds: its armour must stay well under their 5 damage,
+--             and its healing under what one gun does (27 a second).
 --   nest      ~138 / 69 (same as the vanilla biter spawner)
 -- Damage is set separately in each creature (not part of this table).
 local BALANCE = {
   crawler = {health = 20, healing = 0.01, physical = {decrease = 1, percent = 10}},
-  colossus = {health = 600, healing = 0.1, physical = {decrease = 6, percent = 20}},
+  colossus = {health = 250, healing = 0.01, physical = {decrease = 2, percent = 10}},
   nest = {health = 350, healing = 0.03, physical = {decrease = 2, percent = 15}},
 }
 
@@ -177,7 +179,7 @@ local crawler, crawler_corpse = creature{
 }
 local colossus, colossus_corpse = creature{
   name = "magneta-filing-colossus", order = "b", health = BALANCE.colossus.health, healing = BALANCE.colossus.healing,
-  speed = 0.13, distance_per_frame = 0.16, vision = 36, range = 1.4, cooldown = 50, damage = 60,
+  speed = 0.13, distance_per_frame = 0.16, vision = 36, range = 1.4, cooldown = 50, damage = 40,
   collision_box = {{-0.6, -0.6}, {0.6, 0.6}}, selection_box = {{-1.1, -1.4}, {1.1, 0.9}},
   resistances = {
     physical("colossus"),
