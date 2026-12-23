@@ -22,6 +22,16 @@ T.on_init = function(check, surface)
     check(strays == 0, "no hornet nest on Nauvis", tostring(strays))
   end
 
+  -- nothing new settles on Nauvis before a shuttle has left
+  local function settles()
+    local nauvis = game.surfaces.nauvis
+    local spot = nauvis.find_non_colliding_position("biter-spawner", {900, 900}, 100, 2)
+    local nest = nauvis.create_entity{name = "biter-spawner", position = spot, force = "enemy"}
+    script.raise_biter_base_built{entity = nest}
+    return nest.valid
+  end
+  check(not settles(), "no expansion on Nauvis during act I")
+
   local position = surface.find_non_colliding_position("wax-o-shuttle-silo", {-30, -30}, 80, 1)
   local silo = position and surface.create_entity{name = "wax-o-shuttle-silo", position = position, force = "player"}
   check(silo ~= nil, "shuttle silo placed on Wax-O")
@@ -39,6 +49,7 @@ T.on_init = function(check, surface)
     check(capsules[1].get_item_count("iron-plate") == 50, "cargo in the capsule", tostring(capsules[1].get_item_count("iron-plate")))
   end
   check(remote.call("wax-o", "left_wax_o"), "players have left Wax-O")
+  check(settles(), "expansion on Nauvis once players have left")
 end
 
 return T

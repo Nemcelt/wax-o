@@ -7,6 +7,7 @@ Date: 2026-12-23
     - Only the shuttle's cargo goes to Nauvis. What you carry stays in the launch pad, except your armor.
   Bugfixes:
     - No more hornets on Nauvis: their nests are removed there, and new ones only grow on Waxo.
+    - The enemies of Nauvis no longer spread to the landing site while you are still on Waxo and Magneta.
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.7
 Date: 2026-12-23

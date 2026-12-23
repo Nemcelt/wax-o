@@ -192,6 +192,15 @@ local function keep_hornets_home(entity)
   end
 end
 
+-- Nauvis exists from the start, and expansion parties settle there during all
+-- of act I (13 hours in a real game) with no player to hold them back: they
+-- reached 32 tiles from the landing site. Until a shuttle has left, what they
+-- build there is removed; the nests of the map itself stay.
+local function keep_nauvis_waiting(entity)
+  if storage.left_wax_o or storage.left_magneta then return end
+  if entity and entity.valid and entity.surface.name == "nauvis" then entity.destroy() end
+end
+
 -- ---------------------------------------------------------------- module
 
 M.on_init = function() state() end
@@ -204,6 +213,7 @@ end
 
 M.events = {
   [defines.events.on_biter_base_built] = function(event)
+    keep_nauvis_waiting(event.entity)
     keep_hornets_home(event.entity)
     keep_wax_o_wild(event.entity)
   end,
