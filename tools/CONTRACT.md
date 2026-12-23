@@ -63,8 +63,15 @@ Helpers to use: `prototypes/lib.lua` (`lib.machine`, `lib.layer`, `lib.fluid_box
 - `wax-o-wax-pipe`, `wax-o-wax-pipe-to-ground` (carnauba sheathed in copper, sight glasses), `wax-o-wax-inserter` (snuffer-shaped hand), `wax-o-candelabra-pole` (small pole), `wax-o-great-candelabra` (medium pole), `wax-o-sealed-crate` (chest with a wax seal; colour per kind), `wax-o-candle-lantern` (lamp), `wax-o-wax-brick-wall`.
 - Technology `wax-o-wax-logistics`.
 
+### shuttle (the flight to Nauvis, needs both planets)
+- `prototypes/shuttle.lua`, `scripts/shuttle.lua`, `locale/*/shuttle.cfg`, `tools/render_shuttle.py`, `tools/make_shuttle.py` (writes `prototypes/sprites_shuttle.lua`).
+- All or nobody: the countdown runs only while every player still on the twin planets is aboard (solo mode: every connected one).
+- Entities `wax-o-shuttle-pod`, `magneta-shuttle-pod` (cargo pods), `wax-o-launch-pad`, `magneta-launch-pad` (what stays: chest with the travellers' belongings), `magneta-shuttle-capsule`, `wax-o-shuttle-seat` (hidden vehicle of a waiting player), smokes `*-shuttle-smoke`.
+- Processions `wax-o-shuttle-climb`, `-drift`, `-fall`, style 7310: Factorio needs a departure, an intermezzo and an arrival of the same style.
+- Remotes: `board_shuttle`, `leave_shuttle`, `launch_shuttle`, `finish_flights` (tests).
+
 ### departure (milestone 7)
-- Entities `wax-o-shuttle-silo` (provisional one-use silo: load, embark, launches the players to Nauvis, then is destroyed), enemies `wax-o-hornet` (+ nests `wax-o-hornet-nest`; target beehives first) and `wax-o-moth` (night only, attracted by lit entities).
+- Entities `wax-o-shuttle-silo` (one-use silo; boarding and flight: shuttle module), enemies `wax-o-hornet` (+ nests `wax-o-hornet-nest`; target beehives first) and `wax-o-moth` (night only, attracted by lit entities).
 - Items `wax-o-shuttle-hull`, `wax-o-shuttle-fuel` (biodiesel based), `wax-o-shuttle-guidance`.
 - Technology `wax-o-shuttle` (needs the Workshop pack); `storage.left_wax_o = true` once launched (core uses it).
 - Duo Stars integration when present: Wax-O machines get Duo tier names in factoriopedia only (no tiers yet), Duo's missions on Wax-O.

@@ -25,3 +25,7 @@ Read `..\duo-stars\docs\ADDONS.md` first: it is the architecture every planet mo
 - Every name starts with `wax-o-`. Code and comments in English; texts in `locale/fr` (first, plain and warm) and `locale/en`.
 - `tools\test-load.ps1 -WithDuo` is the reference test (Duo Stars is required).
 - Planet pictures (`graphics/planets/*`) are made by `tools/make_planets.py`; do not run the old planet steps of `make_graphics.py` / `make_magneta_world.py`, they would overwrite them.
+
+## State (2026-12-23)
+
+- 0.6.8, committed (2026-12-23), not published: no hornets on Nauvis; new departure (scripts/shuttle.lua, prototypes/shuttle.lua). Load test passes; boarding, cancelling, flight, cargo and belongings checked on a copy of the owner's save, headless, with players forced as connected. Both take-offs, the flight and the landing seen on screen (one client, solo mode). Left: click the real buttons with a mouse, hear the sounds, try it with two connected players.

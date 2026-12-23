@@ -38,7 +38,7 @@ local core = {
 
 -- Gather the core and the modules present.
 local modules = {core}
-for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "magneta_grid", "lostwax", "magneta_field", "twin", "exchange", "playtest"}) do
+for _, name in pairs({"bees", "coast", "workshop", "logistics", "departure", "magneta", "magneta_enemies", "magneta_logistics", "magneta_grid", "lostwax", "magneta_field", "twin", "exchange", "shuttle", "playtest"}) do
   local ok, module = pcall(require, "scripts." .. name)
   if ok and type(module) == "table" then
     table.insert(modules, module)

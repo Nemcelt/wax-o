@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.8
+Date: 2026-12-23
+  Changes:
+    - The shuttles really take off: ignition, climb, clouds, stars, then a landing under a parachute.
+    - Everyone leaves together, or nobody does: the countdown starts when all players are aboard, and stops if one gets off.
+    - Only the shuttle's cargo goes to Nauvis. What you carry stays in the launch pad, except your armor.
+  Bugfixes:
+    - No more hornets on Nauvis: their nests are removed there, and new ones only grow on Waxo.
+---------------------------------------------------------------------------------------------------
 Version: 0.6.7
 Date: 2026-12-23
   Changes:

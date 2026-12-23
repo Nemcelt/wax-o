@@ -146,12 +146,24 @@ if S["wax-o-hornet-nest"] then
   local look = static_layers("wax-o-hornet-nest")
   nest.graphics_set = {animations = {look}}
 end
--- Asian hornets nest in the plains and prairies, away from the landing site
+-- Asian hornets nest in the plains and prairies, away from the landing site.
+-- Their own map control: with the game's "enemy-base", which Nauvis uses too,
+-- the nests also grew on Nauvis.
+data:extend({{
+  type = "autoplace-control",
+  name = "wax-o-hornet-nest",
+  localised_name = {"", "[entity=wax-o-hornet-nest] ", {"autoplace-control-names.wax-o-hornet-nest"}},
+  category = "enemy",
+  order = "c-z-wax-o",
+  richness = false,
+  can_be_disabled = true,
+  related_to_fight_achievements = true,
+}})
 nest.autoplace = {
-  control = "enemy-base",
+  control = "wax-o-hornet-nest",
   order = "b[enemy]-z[wax-o-hornet-nest]",
   force = "enemy",
-  probability_expression = "0.005 * (distance > 200) * (wax_o_plains > 0.1) * var('control:enemy-base:frequency')",
+  probability_expression = "0.005 * (distance > 200) * (wax_o_plains > 0.1) * var('control:wax-o-hornet-nest:frequency')",
   richness_expression = 1,
 }
 
@@ -263,7 +275,7 @@ data:extend({{
 local planet = data.raw.planet["wax-o"]
 if planet then
   local map = planet.map_gen_settings
-  map.autoplace_controls["enemy-base"] = {}
+  map.autoplace_controls["wax-o-hornet-nest"] = {}
   map.autoplace_settings.entity.settings["wax-o-hornet-nest"] = {}
 end
 

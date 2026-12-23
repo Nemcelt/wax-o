@@ -126,6 +126,8 @@ Décidé le 4 novembre 2026. Après Lumen, chacun peut revenir sur sa planète (
 ### Navette de Magneta
 Le silo de départ a son habillage Magneta (`magneta-shuttle-silo`) : même rôle que celui de Waxo, mais en cuivre et basalte.
 
+Le départ (0.6.8, `scripts/shuttle.lua`) : on monte à bord depuis la navette, et le compte à rebours part quand tout le monde est à bord. Si quelqu'un descend ou se déconnecte, il s'annule : on part tous, ou personne ne part. Seule la cargaison part ; ce que les joueurs portent reste dans le pas de tir, sauf leur armure.
+
 ## Noms partagés (contrat)
 
 Préfixe `magneta-` pour Magneta, `wax-o-` pour Waxo, `wax-o-twin-` pour le lien entre les deux.

@@ -344,20 +344,16 @@ def levitation_melter(rng, t, spark):
              fold=0.08)
 
 
-def shuttle_silo(rng, t, spark):
-    """Navette de Magneta (5x5, the shuttle silo's Magneta look): a dark iron
-    shuttle with copper bands and black glass portholes stands on an iron pad
-    on basalt, inside a launch rail of five ring coils held by three iron
-    rails; a capacitor bank and black glass fuel spheres stand beside it."""
-    B.basalt_plinth(4.8, rng, h=0.2, step=0.2)
-    h = 0.2
-    iron, steel, copper = B.iron(), B.steel(), B.copper()
-    c.cylinder(1.35, 0.16, (0, 0, h), iron, segments=8, bevel=0.03)
-    seam = B.emissive("glow-violet-seam", VIOLET, 1.6)
-    B.torus(1.2, 0.014, (0, 0, h + 0.16), seam, segments=96)
-    h += 0.16
-    # the shuttle: dark hull tapering up, copper bands, copper nose and fins
-    base_z = h + 0.3
+SHUTTLE_H = 0.36                # top of the iron pad
+SHUTTLE_BASE_Z = SHUTTLE_H + 0.3  # foot of the shuttle's hull
+
+
+def magneta_ship():
+    """Magneta's shuttle alone: dark iron hull, copper bands, nose and fins,
+    black glass portholes."""
+    copper = B.copper()
+    base_z = SHUTTLE_BASE_Z
+    # dark hull tapering up, copper bands, copper nose and fins
     hull = c.metal((0.10, 0.10, 0.115), 0.35, "shuttle-hull")
     c.cylinder(0.5, 2.7, (0, 0, base_z), hull, segments=96, r_top=0.42)
     for z in (0.35, 1.3, 2.25):
@@ -378,7 +374,25 @@ def shuttle_silo(rng, t, spark):
     c.cylinder(0.32, 0.22, (0, 0, base_z - 0.22), copper, segments=48, r_top=0.26)
     engine = B.lamp("lamp-violet-engine", VIOLET, 3.0)
     c.cylinder(0.25, 0.02, (0, 0, base_z - 0.23), engine, segments=48)
+
+
+RAIL = []  # the launch rail of the last pad: render_shuttle.py draws it once more, in front of the climbing ship
+
+
+def magneta_pad(rng):
+    """Its launch pad: iron on basalt, a launch rail of ring coils held by
+    three iron rails, a capacitor bank, black glass fuel spheres. It stays when
+    the shuttle has left. Returns the tips of the crown insulators."""
+    B.basalt_plinth(4.8, rng, h=0.2, step=0.2)
+    h = 0.2
+    iron, steel, copper = B.iron(), B.steel(), B.copper()
+    c.cylinder(1.35, 0.16, (0, 0, h), iron, segments=8, bevel=0.03)
+    seam = B.emissive("glow-violet-seam", VIOLET, 1.6)
+    B.torus(1.2, 0.014, (0, 0, h + 0.16), seam, segments=96)
+    h = SHUTTLE_H
+    base_z = SHUTTLE_BASE_Z
     # the launch rail: three iron rails, five ring coils climbing them
+    before = set(bpy.data.objects)
     Rr, rails = 0.92, [math.pi / 2 + k * 2 * math.pi / 3 for k in range(3)]
     for a in rails:
         x, y = Rr * math.cos(a), Rr * math.sin(a)
@@ -395,6 +409,7 @@ def shuttle_silo(rng, t, spark):
                   0.045, steel)
     # crown: three insulators on top of the rails
     tops = [B.insulator(Rr * math.cos(a), Rr * math.sin(a), h + 3.5, rings=3, r=0.09) for a in rails]
+    RAIL[:] = set(bpy.data.objects) - before
     # equipment: capacitor bank (east), fuel spheres (west), cables, control post
     caps = capacitor_bank(1.75, 0.6, 0.2, n=4, axis="y")
     for (x, y) in ((-1.7, 0.95), (-1.65, -0.15)):
@@ -406,9 +421,17 @@ def shuttle_silo(rng, t, spark):
     B.box_at((0.36, 0.22, 0.6), (1.6, -1.7, 0.5), iron)
     B.control_panel(1.6, -1.82, 0.88, 0.3, 0.3, (GREEN, VIOLET))
     B.light((0, -1.0, h + 2.0), 30, VIOLET, 0.6)
+    return tops
+
+
+def shuttle_silo(rng, t, spark):
+    """Navette de Magneta (5x5, the shuttle silo's Magneta look): the shuttle
+    inside its launch rail."""
+    tops = magneta_pad(rng)
+    magneta_ship()
     # glow: arcs joining the crown insulators over the nose
     for k, tip_ in enumerate(tops):
-        B.arc(tuple(tip_), (0, 0, base_z + 3.52), spark, "violet" if k % 2 == 0 else "green", jag=0.08, segs=12,
+        B.arc(tuple(tip_), (0, 0, SHUTTLE_BASE_Z + 3.52), spark, "violet" if k % 2 == 0 else "green", jag=0.08, segs=12,
               thickness=0.009, branches=0)
 
 

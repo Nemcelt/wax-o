@@ -374,16 +374,12 @@ def job_creatures():
 
 # ---------------------------------------------------------------- statics
 
-def shuttle(rng, launching=False):
-    """The wax shuttle on its launch pad (5x5): a tall rocket shaped like a
-    tapered candle, ivory wax with honey bands, copper nose and fins, round
-    portholes, a wick for an antenna; wooden scaffolding, biodiesel tanks."""
+def launch_pad(rng):
+    """Waxo's launch pad (5x5): poured wax on a stone ring, wooden scaffolding
+    behind the shuttle, biodiesel tanks. It stays when the shuttle has left."""
     pad = c.wax(c.IVORY, "pad", scale=0.3)
     wood = c.plain((0.32, 0.18, 0.08), 0.75, "scaffold")
-    copper = c.metal((0.95, 0.52, 0.32), 0.25)
     brass = c.metal((0.95, 0.75, 0.40), 0.3)
-    hull = c.wax((0.88, 0.80, 0.64), "hull", scale=0.2)
-    band = c.wax(c.HONEY, "hull-band", scale=0.15)
     stone = c.plain((0.45, 0.42, 0.38), 0.9, "pad-stone")
     # pad: stone ring under a poured wax disc, wax running over the rim
     c.cylinder(2.3, 0.12, (0, 0, 0), stone, segments=8, bevel=0.03)
@@ -392,6 +388,31 @@ def shuttle(rng, launching=False):
            [(2.0 * math.cos(a), 2.0 * math.sin(a), 0.21, (math.cos(a), math.sin(a)))
             for a in [rng.uniform(math.pi * 1.05, math.pi * 1.95) for _ in range(10)]],
            rng, width=(0.05, 0.08), length=(0.06, 0.14))
+    # scaffolding tower beside the shuttle
+    tx, ty = 1.35, 0.9
+    for dx, dy in ((-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)):
+        c.box((0.08, 0.08, 3.6), (tx + dx, ty + dy, 0.2), wood, bevel=0.01)
+    for z in (0.9, 1.8, 2.7, 3.6):
+        c.box((0.6, 0.06, 0.06), (tx, ty - 0.25, z), wood, bevel=0.005)
+        c.box((0.6, 0.06, 0.06), (tx, ty + 0.25, z), wood, bevel=0.005)
+        c.box((0.06, 0.6, 0.06), (tx - 0.25, ty, z), wood, bevel=0.005)
+    c.box((0.9, 0.08, 0.08), (tx - 0.75, ty - 0.2, 2.6), wood, bevel=0.005)
+    # biodiesel tanks: green-gold glass bottles in a crate
+    gold = c.liquid((0.75, 0.62, 0.12), "biodiesel", scale=0.05)
+    for x, y in ((-1.5, 0.7), (-1.5, 1.2), (-1.0, 1.35)):
+        c.cylinder(0.2, 0.7, (x, y, 0.22), c.glass(), segments=32)
+        c.cylinder(0.18, 0.5, (x, y, 0.23), gold, segments=32)
+        c.cylinder(0.08, 0.1, (x, y, 0.92), brass, segments=16)
+
+
+def ship(launching=False):
+    """The wax shuttle alone: a tall rocket shaped like a tapered candle, ivory
+    wax with honey bands, copper nose and fins, round portholes, a wick for an
+    antenna."""
+    copper = c.metal((0.95, 0.52, 0.32), 0.25)
+    brass = c.metal((0.95, 0.75, 0.40), 0.3)
+    hull = c.wax((0.88, 0.80, 0.64), "hull", scale=0.2)
+    band = c.wax(c.HONEY, "hull-band", scale=0.15)
     # rocket body: tapered candle
     base_z = 0.45
     c.cylinder(0.62, 3.0, (0, 0, base_z), hull, segments=96, r_top=0.5)
@@ -429,21 +450,12 @@ def shuttle(rng, launching=False):
             c.flame((0.45 * math.cos(a), 0.45 * math.sin(a), 0.22), 0.9 + 0.3 * (k % 3))
         c.flame((0, 0, 0.22), 1.6)
         c.point((0, -0.8, 0.6), 600, radius=0.8)
-    # scaffolding tower beside the shuttle
-    tx, ty = 1.35, 0.9
-    for dx, dy in ((-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)):
-        c.box((0.08, 0.08, 3.6), (tx + dx, ty + dy, 0.2), wood, bevel=0.01)
-    for z in (0.9, 1.8, 2.7, 3.6):
-        c.box((0.6, 0.06, 0.06), (tx, ty - 0.25, z), wood, bevel=0.005)
-        c.box((0.6, 0.06, 0.06), (tx, ty + 0.25, z), wood, bevel=0.005)
-        c.box((0.06, 0.6, 0.06), (tx - 0.25, ty, z), wood, bevel=0.005)
-    arm = c.box((0.9, 0.08, 0.08), (tx - 0.75, ty - 0.2, 2.6), wood, bevel=0.005)
-    # biodiesel tanks: green-gold glass bottles in a crate
-    gold = c.liquid((0.75, 0.62, 0.12), "biodiesel", scale=0.05)
-    for i, (x, y) in enumerate(((-1.5, 0.7), (-1.5, 1.2), (-1.0, 1.35))):
-        c.cylinder(0.2, 0.7, (x, y, 0.22), c.glass(), segments=32)
-        c.cylinder(0.18, 0.5, (x, y, 0.23), gold, segments=32)
-        c.cylinder(0.08, 0.1, (x, y, 0.92), brass, segments=16)
+
+
+def shuttle(rng, launching=False):
+    """The wax shuttle on its launch pad (5x5)."""
+    launch_pad(rng)
+    ship(launching)
 
 
 def _plume():
@@ -453,13 +465,17 @@ def _plume():
     return bm
 
 
-def capsule(rng):
+def capsule(rng, magneta=False, landed=True):
     """The landing capsule on Nauvis (2x2): the shuttle's nose section,
-    standing on its scorched base, hatch open, a little smoke."""
-    hull = c.wax((0.75, 0.66, 0.52), "capsule-hull", scale=0.15)
+    standing on its scorched base, hatch open. `magneta`: dark iron hull, no
+    wax. Not `landed`: as it comes down, hatch closed, no soot ring."""
+    if magneta:
+        hull = c.metal((0.10, 0.10, 0.115), 0.35, "shuttle-hull")
+    else:
+        hull = c.wax((0.75, 0.66, 0.52), "capsule-hull", scale=0.15)
     soot = c.plain((0.08, 0.07, 0.06), 0.9, "soot")
     copper = c.metal((0.80, 0.45, 0.30), 0.45)
-    c.cylinder(0.75, 0.12, (0, 0, 0), soot, segments=48)
+    c.cylinder(0.75 if landed else 0.58, 0.12, (0, 0, 0), soot, segments=48)
     c.cylinder(0.6, 0.8, (0, 0, 0.1), hull, segments=64, r_top=0.48)
     c.cylinder(0.48, 0.6, (0, 0, 0.9), copper, segments=64, r_top=0.05)
     for k in range(3):
@@ -467,9 +483,15 @@ def capsule(rng):
         leg = c.box((0.06, 0.06, 0.5), (0, 0, 0), copper, bevel=0.01)
         leg.location = (0.62 * math.cos(a), 0.62 * math.sin(a), 0.0)
         leg.rotation_euler = (0.35 * math.sin(a), -0.35 * math.cos(a), 0)
-    hatch = c.box((0.4, 0.04, 0.5), (0, 0, 0), hull, bevel=0.02)
-    hatch.location = (0.25, -0.75, 0.25)
-    hatch.rotation_euler = (0.9, 0, 0.3)
+    if magneta:  # copper bands instead of the wax
+        for z in (0.3, 0.72):
+            c.cylinder(0.605 - 0.15 * (z - 0.1), 0.09, (0, 0, z), copper, segments=64)
+    if landed:
+        hatch = c.box((0.4, 0.04, 0.5), (0, 0, 0), hull, bevel=0.02)
+        hatch.location = (0.25, -0.75, 0.25)
+        hatch.rotation_euler = (0.9, 0, 0.3)
+    if magneta:
+        return
     c.runs("capsule-runs", c.wax((0.75, 0.66, 0.52), "capsule-drips", scale=0.04),
            [(0.55 * math.cos(a), 0.55 * math.sin(a), 0.85, (math.cos(a), math.sin(a)))
             for a in [rng.uniform(math.pi, 2 * math.pi) for _ in range(6)]],

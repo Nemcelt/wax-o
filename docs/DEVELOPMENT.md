@@ -27,6 +27,7 @@ Fermer Factorio avant les tests.
 | `python tools\portal-images.py` | Compose les images du portail et du README dans `docs/portal/images/` à partir de ces captures et de `docs/images/` |
 | `python tools\make_planets.py [--render]` | Images des planètes vues de l'espace (`graphics/planets/`, `docs/images/planet-pair.png`) ; ne pas relancer les anciennes étapes de planète de `make_graphics.py` ou `make_magneta_world.py`, elles les écraseraient |
 | `python tools\make_graphics.py [--skip-render] [--only ...]` | Rend les modèles 3D avec Blender 5.2 (`tools/render.py`), puis écrit `graphics/` et `prototypes/sprites.lua` ; les autres `make_*.py` font de même par domaine (abeilles, logistique, Magneta...). Demande `pip install pillow numpy` |
+| `python tools\make_shuttle.py [--skip-render]` | Images du départ : navettes, pas de tir, capsules, parachutes, flammes, fumée (écrit aussi `prototypes/sprites_shuttle.lua`) |
 | `python tools\check_locale.py` | Traductions manquantes |
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Fabrique `dist\wax-o_<version>.zip` (seulement ce que le jeu lit) et vérifie que chaque fichier du dernier dump de `test-load.ps1` y est |
 

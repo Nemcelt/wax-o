@@ -10,6 +10,17 @@ T.on_init = function(check, surface)
   check(prototypes.technology["wax-o-shuttle"] ~= nil, "technology wax-o-shuttle")
   local nests = surface.count_entities_filtered{name = "wax-o-hornet-nest"}
   check(true, "hornet nests generated so far", tostring(nests))
+  -- hornets live on Wax-O only: a far corner of each planet
+  local function far_nests(planet)
+    planet.request_to_generate_chunks({900, 900}, 6)
+    planet.force_generate_chunk_requests()
+    return planet.count_entities_filtered{name = "wax-o-hornet-nest", area = {{700, 700}, {1100, 1100}}}
+  end
+  check(far_nests(surface) > 0, "hornet nests on Wax-O")
+  if game.surfaces.nauvis then
+    local strays = far_nests(game.surfaces.nauvis)
+    check(strays == 0, "no hornet nest on Nauvis", tostring(strays))
+  end
 
   local position = surface.find_non_colliding_position("wax-o-shuttle-silo", {-30, -30}, 80, 1)
   local silo = position and surface.create_entity{name = "wax-o-shuttle-silo", position = position, force = "player"}
@@ -18,6 +29,8 @@ T.on_init = function(check, surface)
   silo.insert{name = "iron-plate", count = 50}
   local ok = remote.call("wax-o", "launch_shuttle", silo.unit_number)
   check(ok, "shuttle launched")
+  check(surface.count_entities_filtered{name = "wax-o-launch-pad"} == 1, "launch pad left behind")
+  check(remote.call("wax-o", "finish_flights"), "shuttle landed")
   check(not silo.valid, "silo used up")
   local nauvis = game.surfaces.nauvis
   local capsules = nauvis and nauvis.find_entities_filtered{name = "wax-o-shuttle-capsule"} or {}
