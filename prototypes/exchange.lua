@@ -717,8 +717,7 @@ end, "mica-varnish")
 -- handles both names.
 local waxo_silo = data.raw.container["wax-o-shuttle-silo"]
 if waxo_silo then
-  waxo_silo.surface_conditions = {{property = "wax-o-twin-launch-site", min = 1},
-                                  {property = "duo-stars-world-wax-o", min = 1}}
+  waxo_silo.surface_conditions = {{property = "duo-stars-world-wax-o", min = 1}}
 end
 if waxo_silo and data.raw.planet["magneta"] then
   local name = "magneta-shuttle-silo"
@@ -726,8 +725,7 @@ if waxo_silo and data.raw.planet["magneta"] then
   local silo = table.deepcopy(waxo_silo)
   silo.name = name
   silo.minable = {mining_time = 2, result = name}
-  silo.surface_conditions = {{property = "wax-o-twin-launch-site", min = 1},
-                             {property = "duo-stars-world-magneta", min = 1}}
+  silo.surface_conditions = {{property = "duo-stars-world-magneta", min = 1}}
   silo.localised_description = {"wax-o-exchange.magneta-shuttle-silo-description"}
   local icons
   if lib.sprites[name] then

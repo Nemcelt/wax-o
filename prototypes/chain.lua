@@ -29,7 +29,9 @@ local recipes = {
   recipe{name = "wax-o-hydrogenator", energy_required = 6, ingredients = {item("steel-plate", 20), item("pipe", 10), item("electronic-circuit", 10), item("wax-o-ozokerite", 15)}, results = {item("wax-o-hydrogenator", 1)}},
 
   -- simple materials
-  recipe{name = "wax-o-stoneware-pot", categories = {"smelting"}, energy_required = 3.2, ingredients = {item("stone", 2)}, results = {item("wax-o-stoneware-pot", 1)}},
+  -- from a brick, not from stone: a furnace picks its recipe by what goes in,
+  -- and stone always becomes bricks
+  recipe{name = "wax-o-stoneware-pot", categories = {"smelting"}, energy_required = 3.2, ingredients = {item("stone-brick", 1)}, results = {item("wax-o-stoneware-pot", 1)}},
   recipe{name = "wax-o-bleaching-earth", energy_required = 1, ingredients = {item("stone", 2)}, results = {item("wax-o-bleaching-earth", 3)}},
   recipe{name = "wax-o-copper-catalyst", energy_required = 2, ingredients = {item("copper-plate", 2), item("stone", 1)}, results = {item("wax-o-copper-catalyst", 2)}},
 

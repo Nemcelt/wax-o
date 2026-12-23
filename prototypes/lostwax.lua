@@ -250,7 +250,8 @@ if has_item("duo-stars-quartz") then table.insert(refractory, item("duo-stars-qu
 local shell_ingredients = {item("wax-o-wax-tree", 1), fluid("water", 100)}
 for _, stack in pairs(refractory) do table.insert(shell_ingredients, stack) end
 
-local sculpted_ingredients = {fluid("wax-o-molten-paraffin", 60, {minimum_temperature = 70, maximum_temperature = 90}),
+-- 1000 Chandler packs open the inner planets: about 860 barrels of crude, 9 rockets from Nauvis
+local sculpted_ingredients = {fluid("wax-o-molten-paraffin", 30, {minimum_temperature = 70, maximum_temperature = 90}),
                               item(beeswax, 1), item(large_wick, 1)}
 for _, colour in pairs({"rose", "blue"}) do
   if has_item("wax-o-dye-chips-" .. colour) then table.insert(sculpted_ingredients, item("wax-o-dye-chips-" .. colour, 1)) end
@@ -277,7 +278,7 @@ data:extend({
   recipe{name = "wax-o-vacuum-distillation", categories = {"wax-o-vacuum-distillation"}, energy_required = 5,
          subgroup = "wax-o-paraffin", order = "a0", icon = lib.icon("wax-o-slack-wax"), icon_size = 64,
          ingredients = {fluid("crude-oil", 100)},
-         results = {item("wax-o-slack-wax", 5), fluid("heavy-oil", 30), fluid("light-oil", 30)}},
+         results = {item("wax-o-slack-wax", 10), fluid("heavy-oil", 30), fluid("light-oil", 30)}},
   recipe{name = "wax-o-deoil-slack-wax", categories = {"wax-o-dewaxing"}, energy_required = 6,
          subgroup = "wax-o-paraffin", order = "b0",
          ingredients = {item("wax-o-slack-wax", 10), fluid("light-oil", 10)}, results = {item("wax-o-paraffin", 7)}},

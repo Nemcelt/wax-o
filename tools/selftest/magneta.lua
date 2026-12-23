@@ -34,6 +34,9 @@ function M.on_init(check, surface)
     check(techs[tech] ~= nil, "technology " .. tech)
   end
 
+  local basin = prototypes.entity["duo-stars-magneta-ferrofluid-basin-2"]
+  check(basin ~= nil and math.abs(basin.get_crafting_speed() - 2) < 0.001, "the tier 2 ferrofluid basin runs at speed 2")
+
   local big = techs["magneta-big-field-coil"]
   check(big ~= nil and big.prerequisites["magneta-high-voltage"] ~= nil and prototypes.recipe["magneta-big-field-coil"] ~= nil,
         "the big field coil comes after High voltage")

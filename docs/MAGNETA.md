@@ -103,6 +103,7 @@ Décidé le 4 novembre 2026. Après Lumen, chacun peut revenir sur sa planète (
 - **Cire de fonderie** (`wax-o-foundry-wax`) : paraffine + microcristalline + carnauba + cire d'abeille (le vrai mélange des fonderies).
 - **Fonderie à la cire perdue** (`wax-o-lost-wax-foundry`, 5×5) : modèle injecté (`wax-o-wax-pattern`) → grappe (`wax-o-wax-tree`) → carapace céramique (`wax-o-ceramic-shell`) → décirage (une partie de la cire revient) → coulée du titane → **pièce coulée en titane** (`wax-o-titanium-casting`), la clé.
 - **Pack Cirière** (`wax-o-chandler-pack`) : une bougie sculptée (`wax-o-sculpted-candle`) en paraffine et cire d'abeille.
+- **Pétrole à transporter** (allégé le 23 décembre 2026) : 100 pétrole → 10 gatsch, 30 paraffine fondue par bougie sculptée. Les 1 000 packs Cirière des deux dernières recherches demandent environ 860 barils, soit 9 fusées (avant : 3 430 barils, 35 fusées).
 - Recherches : `wax-o-paraffin-refining`, `wax-o-foundry-wax`, `wax-o-chandler-science`, `wax-o-investment-casting` ; le verrou `wax-o-lost-wax-casting` se fait avec le pack Cirière.
 
 ### Magneta : la maîtrise du champ (module `magneta_field`)

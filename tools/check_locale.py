@@ -71,6 +71,14 @@ def recipe_named_by_product(recipe):
 
 def missing_keys(dump, keys):
     missing = []
+    # shown in the building conditions of a tooltip, even when the property is hidden
+    for name, proto in dump.get("surface-property", {}).items():
+        if name.startswith(("wax-o", "magneta")):
+            if "localised_name" not in proto:
+                missing.append("surface-property-name." + name)
+            if "localised_unit_key" not in proto:
+                missing.append("surface-property-unit." + name)
+    missing = [key for key in missing if key not in keys]
     for kind, protos in dump.items():
         if kind in SKIP_TYPES:
             continue

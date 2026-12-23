@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.7
+Date: 2026-12-23
+  Changes:
+    - Back on Waxo after Lumen, the Chandler pack takes four times less crude oil.
+    - Ferrofluid basins are a third faster.
+  Bugfixes:
+    - Missing names in the building conditions of the shuttles, the flywheel and the repair turret.
+    - Stoneware pots could not be made: furnaces turned the stone into bricks. They are now fired from stone bricks.
+---------------------------------------------------------------------------------------------------
 Version: 0.6.6
 Date: 2026-12-22
   Changes:

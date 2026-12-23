@@ -166,7 +166,7 @@ local fl = lib.simple_fluid
 fl("wax-o-lavender-essential-oil", "wax-o-fragrance", "a[lavender]", {0.62, 0.55, 0.72}, {0.85, 0.80, 0.95})
 fl("wax-o-hydrosol", "wax-o-fragrance", "b[hydrosol]", {0.70, 0.72, 0.85}, {0.92, 0.94, 1.0})
 fl("wax-o-fragrance-oil", "wax-o-fragrance", "e[fragrance]", {0.80, 0.55, 0.65}, {1.0, 0.85, 0.90})
-fl("wax-o-scented-soy-wax", "wax-o-wax", "b[soy]-s", {0.88, 0.76, 0.70}, {1.0, 0.92, 0.88})
+fl("wax-o-scented-soy-wax", "wax-o-wax", "b[soy]-s", {0.86, 0.52, 0.56}, {1.0, 0.74, 0.78})
 local has_ethanol = data.raw.fluid["wax-o-ethanol"] ~= nil
 if has_ethanol then
   fl("wax-o-absolute", "wax-o-fragrance", "d[absolute]", {0.75, 0.62, 0.30}, {0.95, 0.85, 0.55})

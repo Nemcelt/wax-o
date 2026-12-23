@@ -37,7 +37,28 @@ local function touching_connections()
   return names, machines
 end
 
+-- A furnace picks its recipe by what goes in: two recipes with the same
+-- ingredient in the same furnace, and one of them can never be made.
+local function furnace_clashes()
+  local found = {}
+  for _, proto in pairs(prototypes.get_entity_filtered{{filter = "type", type = "furnace"}}) do
+    for category in pairs(proto.crafting_categories) do
+      local made_from = {}
+      for name, recipe in pairs(prototypes.get_recipe_filtered{{filter = "category", category = category}}) do
+        local input = #recipe.ingredients == 1 and recipe.ingredients[1].name
+        if input and made_from[input] then found[made_from[input] .. " / " .. name] = true end
+        if input then made_from[input] = name end
+      end
+    end
+  end
+  local names = {}
+  for name in pairs(found) do table.insert(names, name) end
+  return names
+end
+
 function M.on_init(check, surface)
+  local clashes = furnace_clashes()
+  check(#clashes == 0, "no two furnace recipes start from the same ingredient", table.concat(clashes, ", "))
   local touching, machines = touching_connections()
   check(machines > 10 and #touching == 0, "path: no machine has two fluid connections side by side",
         machines .. " machines, touching: " .. table.concat(touching, ", "))

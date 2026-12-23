@@ -760,6 +760,15 @@ def droplet(colour, name, scale=0.1, transparent=False):
     c.cylinder(0.75, 0.04, (0.1, 0, 0), mat, segments=64)
 
 
+def scented_wax():
+    """The drop of scented soy wax: the pink of the fragrance bottle and a few
+    petals on the puddle, so it is not mistaken for plain molten soy wax."""
+    droplet((0.86, 0.36, 0.44), "scented-drop", scale=0.05)
+    petal = c.plain((0.80, 0.10, 0.24), 0.5, "scent-petal")
+    for x, y, turn, s in ((0.12, -0.62, 0.4, 1.0), (0.52, -0.42, -0.5, 0.9), (-0.30, -0.50, 1.3, 0.8)):
+        sphere(1, (x, y, 0.07), petal, scale=(0.17 * s, 0.10 * s, 0.03), rotation=(0.25, 0.1, turn))
+
+
 def bottle(colour, liquid_colour, name):
     """A small amber/clear bottle with a dropper cap, liquid inside."""
     c.cylinder(0.32, 0.7, (0, 0, 0), tinted_glass(colour, name + "-glass"), segments=48)
@@ -1010,7 +1019,7 @@ ICONS = {
     "wax-o-hydrosol": lambda: droplet((0.72, 0.80, 0.95), "hydrosol-drop", scale=0.3),
     "wax-o-absolute": lambda: droplet((0.62, 0.42, 0.12), "absolute-drop", scale=0.05),
     "wax-o-fragrance-oil": lambda: bottle((0.92, 0.88, 0.92), (0.90, 0.55, 0.65), "frag-bottle"),
-    "wax-o-scented-soy-wax": lambda: droplet((0.94, 0.78, 0.76), "scented-drop", scale=0.1),
+    "wax-o-scented-soy-wax": scented_wax,
 }
 for _name, _col in COLOURS.items():
     ICONS["wax-o-dye-chips-" + _name] = dye_chips(_col)

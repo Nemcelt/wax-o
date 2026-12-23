@@ -228,7 +228,8 @@ machine{name = "magneta-coil-winder", size = 3, order = "d[coil-winder]", energy
 machine{name = "magneta-magnetizer", size = 3, order = "e[magnetizer]", energy = "200kW",
         categories = {"magneta-magnetizing"}, fallback = {source = "assembling-machine-2"}}
 -- Ferrofluid basin: ferrofluid in from the north, out to the south (copper stubs).
-machine{name = "magneta-ferrofluid-basin", size = 3, order = "f[ferrofluid-basin]", energy = "150kW",
+-- Speed: Duo Stars' tiers multiply it, so tier 2 runs at 2.
+machine{name = "magneta-ferrofluid-basin", size = 3, order = "f[ferrofluid-basin]", energy = "150kW", speed = 4 / 3,
         categories = {"magneta-ferrofluid-processing"}, fallback = {source = "chemical-plant"},
         fluid_boxes = {lib.fluid_box(N, "input", {0, -1}), lib.fluid_box(S, "output", {0, 1})}}
 
