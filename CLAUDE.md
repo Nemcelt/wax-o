@@ -28,4 +28,4 @@ Read `..\duo-stars\docs\ADDONS.md` first: it is the architecture every planet mo
 
 ## State (2026-12-23)
 
-- 0.6.8, committed (2026-12-23), not published: no hornets on Nauvis; new departure (scripts/shuttle.lua, prototypes/shuttle.lua). Load test passes; boarding, cancelling, flight, cargo and belongings checked on a copy of the owner's save, headless, with players forced as connected. Both take-offs, the flight and the landing seen on screen (one client, solo mode). Left: click the real buttons with a mouse, hear the sounds, try it with two connected players.
+- 0.6.8, published on the portal 2026-12-23 (enemies of Nauvis also wait for the first shuttle before spreading): no hornets on Nauvis; new departure (scripts/shuttle.lua, prototypes/shuttle.lua). Load test passes; boarding, cancelling, flight, cargo and belongings checked on a copy of the owner's save, headless, with players forced as connected. Both take-offs, the flight and the landing seen on screen (one client, solo mode). Left: click the real buttons with a mouse, hear the sounds, try it with two connected players.
