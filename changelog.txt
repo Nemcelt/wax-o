@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.9
+Date: 2026-12-26
+  Changes:
+    - Field repair needs the optional mod Duo Stars - Quality of Life, where the repair turret now is. Without it, this research is not in the game.
+---------------------------------------------------------------------------------------------------
 Version: 0.6.8
 Date: 2026-12-23
   Changes:

@@ -12,12 +12,14 @@
   Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-WithDuo]
     -WithDuo  kept for old commands: Duo Stars (from ..\duo-stars) is always loaded,
               since Wax-O requires it.
+    -WithQol also loads ..\duo-stars-qol (field repair needs its turret).
     -CoreOnly tests a copy without the modules (prototypes\<module>.lua...).
     -Modules bees,coast tests a copy with only these modules.
 #>
 param(
   [switch]$WithDuo,
   [switch]$CoreOnly,
+  [switch]$WithQol,
   [string[]]$Modules,
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe"
 )
@@ -26,7 +28,7 @@ $ErrorActionPreference = "Stop"
 $WithDuo = $true  # Wax-O requires Duo Stars
 
 $repo = Split-Path -Parent $PSScriptRoot
-$testRoot = Join-Path $env:LOCALAPPDATA "wax-o-test"
+$testRoot = Join-Path $env:LOCALAPPDATA $(if ($WithQol) { "wax-o-test-qol" } else { "wax-o-test" })
 $modsDir = Join-Path $testRoot "mods"
 $writeDir = Join-Path $testRoot "write-data"
 $configPath = Join-Path $testRoot "config.ini"
@@ -62,6 +64,7 @@ if ($CoreOnly -or $Modules) {
 Link "wax-o-selftest" (Join-Path $repo "tools\selftest")
 $duo = Join-Path (Split-Path -Parent $repo) "duo-stars"
 if ($WithDuo) { Link "duo-stars" $duo }
+if ($WithQol) { Link "duo-stars-qol" (Join-Path (Split-Path -Parent $repo) "duo-stars-qol") }
 
 @"
 [path]
@@ -72,8 +75,9 @@ write-data=$($writeDir -replace '\\', '/')
 $mods = @("base", "elevated-rails", "quality", "recycler", "space-age", "wax-o", "wax-o-selftest")
 $list = @($mods | ForEach-Object { @{ name = $_; enabled = $true } })
 $list += @{ name = "duo-stars"; enabled = [bool]$WithDuo }
+if ($WithQol) { $list += @{ name = "duo-stars-qol"; enabled = $true } }
 @{ mods = $list } | ConvertTo-Json -Depth 3 | Set-Content -Encoding ascii (Join-Path $modsDir "mod-list.json")
-Write-Host ("Mods: Wax-O" + $(if ($WithDuo) { " + Duo Stars" } else { " alone" }))
+Write-Host ("Mods: Wax-O" + $(if ($WithDuo) { " + Duo Stars" } else { " alone" }) + $(if ($WithQol) { " + Quality of Life" }))
 
 function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
   $allArgs = @("--config", "`"$configPath`"", "--mod-directory", "`"$modsDir`"") + $FactorioArgs
@@ -89,7 +93,7 @@ function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
 }
 
 Invoke-Factorio @("--dump-data") "data stage (dump-data)"
-$dumpPath = Join-Path $repo ".test\data-raw-dump.json"
+$dumpPath = Join-Path $repo ".test\data-raw-dump$(if ($WithQol) { "-qol" }).json"
 Copy-Item (Join-Path $writeDir "script-output\data-raw-dump.json") $dumpPath -Force
 $missing = Select-String -Path $dumpPath -Pattern '__wax-o__/([^"]+)' -AllMatches |
   ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique |

@@ -518,10 +518,11 @@ milestone{
 -- tower) run on the Relay's thin starting line (400 kW from Magneta), which
 -- first contact widens.
 
--- Field repair: Duo's first repair turret, without the blue science and the
+-- Field repair: the first repair turret, without the blue science and the
 -- advanced circuits of Nauvis, so both bases can be left on their own. The
 -- recipe works on the two planets only (the hidden launch-site property,
--- section 6); Duo's own research and recipe stay for everywhere else.
+-- section 6); the turret's own research and recipe stay for everywhere else.
+-- The turret comes from the optional Quality of Life mod: nothing here without it.
 local turret = data.raw.item["duo-stars-repair-turret-1"]
 local turret_research = data.raw.technology["duo-stars-repair-turret"]
 if turret and turret_research and has_item("magneta-capacitor") then

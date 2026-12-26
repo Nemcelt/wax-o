@@ -45,29 +45,33 @@ function M.on_init(check, surface)
   check(shown > 10 and #missing == 0, "exchange: harvests always show in selection lists", shown .. " shown, missing: " .. table.concat(missing, ", "))
   check(prototypes.item["wax-o-rapeseed"].has_flag("always-show"), "exchange: rapeseed can be picked in a condition")
 
-  -- the first repair turret, on the two planets, with nothing from Nauvis
-  local field = prototypes.recipe["wax-o-twin-repair-turret"]
-  check(field ~= nil and not needs("wax-o-twin-repair-turret", "advanced-circuit"), "exchange: field repair turret recipe")
-  local repair = prototypes.technology["wax-o-twin-field-repair"]
-  local imported, open, seen = {}, {repair}, {}
-  while #open > 0 do
-    local tech = table.remove(open)
-    if not seen[tech.name] then
-      seen[tech.name] = true
-      for _, pack in pairs(tech.research_unit_ingredients) do
-        if pack.name == "logistic-science-pack" or pack.name == "chemical-science-pack" then table.insert(imported, tech.name) end
+  -- the first repair turret (Quality of Life mod), on the two planets, with nothing from Nauvis
+  if prototypes.entity["duo-stars-repair-turret-1"] then
+    local field = prototypes.recipe["wax-o-twin-repair-turret"]
+    check(field ~= nil and not needs("wax-o-twin-repair-turret", "advanced-circuit"), "exchange: field repair turret recipe")
+    local repair = prototypes.technology["wax-o-twin-field-repair"]
+    local imported, open, seen = {}, {repair}, {}
+    while #open > 0 do
+      local tech = table.remove(open)
+      if not seen[tech.name] then
+        seen[tech.name] = true
+        for _, pack in pairs(tech.research_unit_ingredients) do
+          if pack.name == "logistic-science-pack" or pack.name == "chemical-science-pack" then table.insert(imported, tech.name) end
+        end
+        for _, before in pairs(tech.prerequisites) do table.insert(open, before) end
       end
-      for _, before in pairs(tech.prerequisites) do table.insert(open, before) end
     end
-  end
-  check(repair ~= nil and #imported == 0, "exchange: field repair needs no green or blue science", table.concat(imported, ", "))
-  for _, name in pairs({"wax-o", "magneta"}) do
-    local place, fits = prototypes.space_location[name], field ~= nil
-    for _, condition in pairs(field and field.surface_conditions or {}) do
-      local value = (place.surface_properties or {})[condition.property] or 0
-      if value < condition.min or value > condition.max then fits = false end
+    check(repair ~= nil and #imported == 0, "exchange: field repair needs no green or blue science", table.concat(imported, ", "))
+    for _, name in pairs({"wax-o", "magneta"}) do
+      local place, fits = prototypes.space_location[name], field ~= nil
+      for _, condition in pairs(field and field.surface_conditions or {}) do
+        local value = (place.surface_properties or {})[condition.property] or 0
+        if value < condition.min or value > condition.max then fits = false end
+      end
+      check(fits, "exchange: the repair turret can be made on " .. name)
     end
-    check(fits, "exchange: the repair turret can be made on " .. name)
+  else
+    check(prototypes.technology["wax-o-twin-field-repair"] == nil, "exchange: no field repair without the repair turret")
   end
 
   for _, name in pairs({"steam-engine", "solar-panel"}) do

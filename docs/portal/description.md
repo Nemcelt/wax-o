@@ -57,4 +57,4 @@ One shared chest on each planet, next to the landing site. It also carries Magne
 
 ## Compatibility
 
-Requires Duo Stars. **New games only**: added to an existing save, it sends every player back to the planet choice. Other mods that change the starting planet are unlikely to work together.
+Requires Duo Stars. The field repair research needs the optional mod [Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol), where the repair turret is. **New games only**: added to an existing save, it sends every player back to the planet choice. Other mods that change the starting planet are unlikely to work together.
