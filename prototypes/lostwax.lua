@@ -250,7 +250,7 @@ if has_item("duo-stars-quartz") then table.insert(refractory, item("duo-stars-qu
 local shell_ingredients = {item("wax-o-wax-tree", 1), fluid("water", 100)}
 for _, stack in pairs(refractory) do table.insert(shell_ingredients, stack) end
 
--- 1000 Chandler packs open the inner planets: about 860 barrels of crude, 9 rockets from Nauvis
+-- 1000 Chandler packs open the inner planets: about 86 barrels of crude (500 each since Duo Stars 0.18.4), 1 rocket from Nauvis
 local sculpted_ingredients = {fluid("wax-o-molten-paraffin", 30, {minimum_temperature = 70, maximum_temperature = 90}),
                               item(beeswax, 1), item(large_wick, 1)}
 for _, colour in pairs({"rose", "blue"}) do
